@@ -8,7 +8,7 @@ Starts with the simple version for one source and two resistors in series ,and e
 For floating/open circuit , the output gives 0.000A. It did not give floating node error message
 # Error fixation
 # Prompt: 
-Update the nodal analysis solver so it show a clear error message for a floating node, a short volatge sourceand a missing ground instead of a running 0A
+Update the nodal analysis solver so it show a clear error message for a floating node, a short volatge source and a missing ground instead of a running 0A
 # Status: Worked
 # Missing ground reference :
           Showed clear error when no ground was placed.
