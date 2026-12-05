@@ -4,3 +4,5 @@ Connect them and set their values.Add a run button that solves a circuit with no
 Starts with the simple version for one source and two resistors in series ,and explain code structure befor writing it.
 # Status: Worked
 12v DC source and two 1 k ohm resistors in series gave 0.0060A (6mA)
+# First Bug
+For floating/open circuit , the output gives 0.000A. It did not give floating node error message
