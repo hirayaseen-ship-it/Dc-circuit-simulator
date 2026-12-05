@@ -13,6 +13,6 @@ Update the nodal analysis solver so it show a clear error message for a floating
 # Missing ground reference :
           Showed clear error when no ground was placed.
 # Floating node(open circuit) : 
-          Showed clear error instead ofrunning 0A.
+          Showed clear error instead of running 0A.
 # Shorted voltage source :
           Showed clear error when source terminals were shorted directly.
