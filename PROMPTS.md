@@ -1,0 +1,4 @@
+# Prompt log
+Build a single_page web app in plain HTML,CSS and JawaScript.Show a grid where i can place a DC voltage source,resistors,a ground and wire 
+Connect them and set their values.Add a run button that solves a circuit with nodal analysis and prints every node voltages and branch currents
+Starts with the simple version for one source and two resistors in series ,and explain code structure befor writing it.
