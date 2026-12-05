@@ -6,3 +6,9 @@ Starts with the simple version for one source and two resistors in series ,and e
 12v DC source and two 1 k ohm resistors in series gave 0.0060A (6mA)
 # First Bug
 For floating/open circuit , the output gives 0.000A. It did not give floating node error message
+# Error fixation
+Prompt: Update the nodal analysis solver so it show a clear error message for a floating node, a short volatge sourceand a missing ground instead of a running 0A
+status: Worked
+Missing ground reference : Showed clear error when no ground was placed.
+Floating node(open circuit) : Showed clear error instead ofrunning 0A.
+Shorted voltage source : Showed clear error when source terminals were shorted directly.
