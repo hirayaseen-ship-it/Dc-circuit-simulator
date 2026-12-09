@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grid DC Circuit Simulator (Nodal Analysis)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    button.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    button.run-btn {
+      background: var(--success);
+      color: #052e16;
+      border-color: var(--success);
+      font-weight: 700;
+    }
+
+    button.run-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    button.danger-btn {
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .workspace {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .toolbar {
+      width: 210px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toolbar h2, .results-panel h2 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .tool-btn {
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hint-box {
+      margin-top: auto;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .canvas-container {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #0b1120;
+      position: relative;
+      overflow: auto;
+    }
+
+    canvas {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: crosshair;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .results-panel {
+      width: 320px;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .output-card {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+
+    .output-card h3 {
+      font-size: 0.85rem;
+      color: var(--accent);
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+    }
+
+    .row-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      border-bottom: 1px dashed rgba(51, 65, 85, 0.5);
+    }
+
+    .row-item:last-child {
+      border-bottom: none;
+    }
+
+    .error-card {
+      background: rgba(127, 29, 29, 0.25);
+      border: 1px solid var(--danger);
+      border-radius: 6px;
+      padding: 12px;
+      color: #fecaca;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+
+    .error-card strong.title {
+      display: block;
+      color: var(--danger);
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>DC Grid Circuit Simulator — Nodal Analysis</h1>
+    <div class="header-actions">
+      <button id="presetBtn">Load Series Example</button>
+      <button id="clearBtn" class="danger-btn">Clear Grid</button>
+      <button id="runBtn" class="run-btn">▶ Run Nodal Analysis</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Left Component Palette -->
+    <aside class="toolbar">
+      <h2>Components</h2>
+      <button class="tool-btn active" data-tool="wire">─ Wire</button>
+      <button class="tool-btn" data-tool="source">⚡ DC Source (V)</button>
+      <button class="tool-btn" data-tool="resistor">〰 Resistor (Ω)</button>
+      <button class="tool-btn" data-tool="switch">⏻ Switch</button>
+      <button class="tool-btn" data-tool="ground">⏚ Ground (0V)</button>
+      <button class="tool-btn" data-tool="delete">✕ Delete Item</button>
+
+      <div class="hint-box">
+        <strong>How to use:</strong><br>
+        1. Select a tool & click-drag between two grid dots.<br>
+        2. Ground only needs a single click.<br>
+        3. Double-click any component to edit its value or toggle a switch.<br>
+        4. Click <strong>Run</strong> to compute node voltages & branch currents.
+      </div>
+    </aside>
+
+    <!-- Center Grid Canvas -->
+    <main class="canvas-container">
+      <canvas id="gridCanvas" width="720" height="520"></canvas>
+    </main>
+
+    <!-- Right Analysis Output -->
+    <aside class="results-panel">
+      <h2>Simulation Output</h2>
+      <div id="outputContainer">
+        <div class="output-card">
+          Click <strong>Run Nodal Analysis</strong> to solve the active circuit. Node labels (N0, N1...) will appear directly on the grid.
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. STATE & GRID CONFIGURATION
+     *************************************************************************/
+    const canvas = document.getElementById("gridCanvas");
+    const ctx = canvas.getContext("2d");
+    const GRID_SIZE = 40;
+
+    let currentTool = "wire";
+    let components = [];
+    let isDragging = false;
+    let dragStart = null;
+    let hoverGrid = null;
+    let lastSolution = null;
+
+    function loadSeriesPreset() {
+      components = [
+        { id: "V1", type: "source", p1: { x: 4, y: 3 }, p2: { x: 4, y: 7 }, value: 10 },
+        { id: "W1", type: "wire", p1: { x: 4, y: 3 }, p2: { x: 7, y: 3 } },
+        { id: "SW1", type: "switch", p1: { x: 7, y: 3 }, p2: { x: 9, y: 3 }, closed: true },
+        { id: "R1", type: "resistor", p1: { x: 9, y: 3 }, p2: { x: 13, y: 3 }, value: 100 },
+        { id: "R2", type: "resistor", p1: { x: 13, y: 3 }, p2: { x: 13, y: 7 }, value: 200 },
+        { id: "W2", type: "wire", p1: { x: 13, y: 7 }, p2: { x: 4, y: 7 } },
+        { id: "GND", type: "ground", p1: { x: 4, y: 7 }, p2: { x: 4, y: 7 } }
+      ];
+      lastSolution = null;
+      draw();
+    }
+
+    /*************************************************************************
+     * 2. UI EVENT HANDLERS & CANVAS INTERACTION
+     *************************************************************************/
+    document.querySelectorAll(".tool-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tool-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentTool = btn.dataset.tool;
+      });
+    });
+
+    document.getElementById("presetBtn").addEventListener("click", () => {
+      loadSeriesPreset();
+      runSimulation();
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      components = [];
+      lastSolution = null;
+      document.getElementById("outputContainer").innerHTML =
+        `<div class="output-card">Grid cleared. Place components and click <strong>Run</strong>.</div>`;
+      draw();
+    });
+
+    document.getElementById("runBtn").addEventListener("click", runSimulation);
+
+    function toGrid(px, py) {
+      return {
+        x: Math.round(px / GRID_SIZE),
+        y: Math.round(py / GRID_SIZE)
+      };
+    }
+
+    function getMousePos(evt) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: evt.clientX - rect.left,
+        y: evt.clientY - rect.top
+      };
+    }
+
+    function distToSegment(p, a, b) {
+      const l2 = (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+      if (l2 === 0) return Math.hypot(p.x - a.x, p.y - a.y);
+      let t = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / l2;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(p.x - (a.x + t * (b.x - a.x)), p.y - (a.y + t * (b.y - a.y)));
+    }
+
+    function findComponentAt(px, py) {
+      for (let i = components.length - 1; i >= 0; i--) {
+        const c = components[i];
+        const a = { x: c.p1.x * GRID_SIZE, y: c.p1.y * GRID_SIZE };
+        const b = { x: c.p2.x * GRID_SIZE, y: c.p2.y * GRID_SIZE };
+        if (distToSegment({ x: px, y: py }, a, b) < 12) {
+          return c;
+        }
+      }
+      return null;
+    }
+
+    function nextId(prefix) {
+      let count = 1;
+      while (components.some(c => c.id === `${prefix}${count}`)) count++;
+      return `${prefix}${count}`;
+    }
+
+    canvas.addEventListener("mousemove", e => {
+      const pos = getMousePos(e);
+      hoverGrid = toGrid(pos.x, pos.y);
+      draw();
+    });
+
+    canvas.addEventListener("mousedown", e => {
+      const pos = getMousePos(e);
+      const gridPt = toGrid(pos.x, pos.y);
+
+      if (currentTool === "delete") {
+        const target = findComponentAt(pos.x, pos.y);
+        if (target) {
+          components = components.filter(c => c !== target);
+          lastSolution = null;
+          draw();
+        }
+        return;
+      }
+
+      if (currentTool === "ground") {
+        components.push({
+          id: nextId("GND"),
+          type: "ground",
+          p1: gridPt,
+          p2: gridPt
+        });
+        lastSolution = null;
+        draw();
+        return;
+      }
+
+      isDragging = true;
+      dragStart = gridPt;
+    });
+
+    canvas.addEventListener("mouseup", e => {
+      if (!isDragging || !dragStart) return;
+      isDragging = false;
+      const pos = getMousePos(e);
+      const dragEnd = toGrid(pos.x, pos.y);
+
+      if (dragStart.x === dragEnd.x && dragStart.y === dragEnd.y) {
+        dragStart = null;
+        draw();
+        return;
+      }
+
+      if (currentTool === "wire") {
+        components.push({ id: nextId("W"), type: "wire", p1: dragStart, p2: dragEnd });
+      } else if (currentTool === "resistor") {
+        const val = parseFloat(prompt("Enter Resistance in Ohms (Ω):", "100"));
+        if (!isNaN(val) && val > 0) {
+          components.push({ id: nextId("R"), type: "resistor", p1: dragStart, p2: dragEnd, value: val });
+        }
+      } else if (currentTool === "source") {
+        const val = parseFloat(prompt("Enter DC Voltage (V) [First click = +, Second click = -]:", "10"));
+        if (!isNaN(val)) {
+          components.push({ id: nextId("V"), type: "source", p1: dragStart, p2: dragEnd, value: val });
+        }
+      } else if (currentTool === "switch") {
+        components.push({ id: nextId("SW"), type: "switch", p1: dragStart, p2: dragEnd, closed: true });
+      }
+
+      dragStart = null;
+      lastSolution = null;
+      draw();
+    });
+
+    canvas.addEventListener("dblclick", e => {
+      const pos = getMousePos(e);
+      const target = findComponentAt(pos.x, pos.y);
+      if (!target) return;
+
+      if (target.type === "switch") {
+        target.closed = !target.closed;
+        lastSolution = null;
+        draw();
+      } else if (target.type === "resistor") {
+        const val = parseFloat(prompt(`Update resistance for ${target.id} (Ω):`, target.value));
+        if (!isNaN(val) && val > 0) {
+          target.value = val;
+          lastSolution = null;
+          draw();
+        }
+      } else if (target.type === "source") {
+        const val = parseFloat(prompt(`Update DC voltage for ${target.id} (V):`, target.value));
+        if (!isNaN(val)) {
+          target.value = val;
+          lastSolution = null;
+          draw();
+        }
+      }
+    });
+
+    /*************************************************************************
+     * 3. CANVAS RENDERING ENGINE
+     *************************************************************************/
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#334155";
+      for (let x = GRID_SIZE; x < canvas.width; x += GRID_SIZE) {
+        for (let y = GRID_SIZE; y < canvas.height; y += GRID_SIZE) {
+          ctx.beginPath();
+          ctx.arc(x, y, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      components.forEach(c => drawComponent(c));
+
+      if (isDragging && dragStart && hoverGrid) {
+        ctx.save();
+        ctx.strokeStyle = "#38bdf8";
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(dragStart.x * GRID_SIZE, dragStart.y * GRID_SIZE);
+        ctx.lineTo(hoverGrid.x * GRID_SIZE, hoverGrid.y * GRID_SIZE);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (hoverGrid) {
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.7)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(hoverGrid.x * GRID_SIZE, hoverGrid.y * GRID_SIZE, 5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (lastSolution && lastSolution.pointToNodeLabel) {
+        const drawnLabels = new Set();
+        for (const [ptKey, label] of Object.entries(lastSolution.pointToNodeLabel)) {
+          if (drawnLabels.has(label)) continue;
+          drawnLabels.add(label);
+          const [gx, gy] = ptKey.split(",").map(Number);
+          const px = gx * GRID_SIZE;
+          const py = gy * GRID_SIZE;
+
+          ctx.fillStyle = label === "N0 (GND)" ? "#22c55e" : "#f59e0b";
+          ctx.font = "bold 11px sans-serif";
+          ctx.fillText(label, px + 6, py - 8);
+        }
+      }
+
+      // Highlight problem nodes on canvas if an error occurred
+      if (lastSolution && lastSolution.errorPoints) {
+        lastSolution.errorPoints.forEach(pt => {
+          const px = pt.x * GRID_SIZE;
+          const py = pt.y * GRID_SIZE;
+          ctx.strokeStyle = "#ef4444";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(px, py, 10, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+      }
+    }
+
+    function drawComponent(c) {
+      const x1 = c.p1.x * GRID_SIZE;
+      const y1 = c.p1.y * GRID_SIZE;
+      const x2 = c.p2.x * GRID_SIZE;
+      const y2 = c.p2.y * GRID_SIZE;
+
+      ctx.save();
+      ctx.lineWidth = 2.5;
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(x1, y1, 3.5, 0, Math.PI * 2);
+      ctx.arc(x2, y2, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (c.type === "ground") {
+        ctx.strokeStyle = "#22c55e";
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x1, y1 + 12);
+        ctx.moveTo(x1 - 12, y1 + 12);
+        ctx.lineTo(x1 + 12, y1 + 12);
+        ctx.moveTo(x1 - 8, y1 + 17);
+        ctx.lineTo(x1 + 8, y1 + 17);
+        ctx.moveTo(x1 - 4, y1 + 22);
+        ctx.lineTo(x1 + 4, y1 + 22);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      if (c.type === "wire") {
+        ctx.strokeStyle = "#94a3b8";
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      const angle = Math.atan2(dy, dx);
+
+      ctx.translate(x1, y1);
+      ctx.rotate(angle);
+
+      if (c.type === "resistor") {
+        ctx.strokeStyle = "#f59e0b";
+        const bodyLen = Math.min(44, len * 0.6);
+        const lead = (len - bodyLen) / 2;
+
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(lead, 0);
+        const steps = 6;
+        const stepW = bodyLen / steps;
+        for (let i = 0; i < steps; i++) {
+          const zx = lead + (i + 0.5) * stepW;
+          const zy = i % 2 === 0 ? -7 : 7;
+          ctx.lineTo(zx, zy);
+        }
+        ctx.lineTo(lead + bodyLen, 0);
+        ctx.lineTo(len, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = "#f1f5f9";
+        ctx.font = "12px sans-serif";
+        ctx.fillText(`${c.id}: ${c.value}Ω`, len / 2 - 24, -12);
+      } else if (c.type === "source") {
+        ctx.strokeStyle = "#38bdf8";
+        const mid = len / 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(mid - 8, 0);
+        ctx.moveTo(mid - 8, -12);
+        ctx.lineTo(mid - 8, 12);
+        ctx.moveTo(mid + 8, -6);
+        ctx.lineTo(mid + 8, 6);
+        ctx.moveTo(mid + 8, 0);
+        ctx.lineTo(len, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "bold 12px sans-serif";
+        ctx.fillText("+", mid - 18, -14);
+        ctx.fillText("-", mid + 11, -14);
+        ctx.fillStyle = "#f1f5f9";
+        ctx.font = "12px sans-serif";
+        ctx.fillText(`${c.id}: ${c.value}V`, mid - 22, 22);
+      } else if (c.type === "switch") {
+        ctx.strokeStyle = c.closed ? "#22c55e" : "#ef4444";
+        const mid = len / 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(mid - 12, 0);
+        if (c.closed) {
+          ctx.lineTo(mid + 12, 0);
+        } else {
+          ctx.lineTo(mid + 10, -12);
+        }
+        ctx.moveTo(mid + 12, 0);
+        ctx.lineTo(len, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "11px sans-serif";
+        ctx.fillText(`${c.id} (${c.closed ? "Closed" : "Open"})`, mid - 26, -15);
+      }
+
+      ctx.restore();
+    }
+
+    /*************************************************************************
+     * 4. MODIFIED NODAL ANALYSIS (MNA) SOLVER WITH TOPOLOGY VALIDATION
+     *************************************************************************/
+    function showError(title, message, errorPoints = []) {
+      lastSolution = { errorPoints };
+      draw();
+      document.getElementById("outputContainer").innerHTML = `
+        <div class="error-card">
+          <strong class="title">⚠ ${title}</strong>
+          <div>${message}</div>
+        </div>
+      `;
+    }
+
+    function runSimulation() {
+      const output = document.getElementById("outputContainer");
+
+      if (components.length === 0) {
+        showError("Empty Circuit", "Place a DC source, resistors, wires, and a ground reference on the grid first.");
+        return;
+      }
+
+      // 1. Check for Missing Ground
+      const grounds = components.filter(c => c.type === "ground");
+      if (grounds.length === 0) {
+        showError(
+          "Missing Ground Reference",
+          "Every circuit needs at least one <strong>Ground (0 V)</strong> symbol as a reference node. Select the Ground tool and click on a wire or terminal."
+        );
+        return;
+      }
+
+      // 2. Build Union-Find to merge grid points connected by Wires or Closed Switches
+      const parent = {};
+      const key = pt => `${pt.x},${pt.y}`;
+      const parseKey = k => {
+        const [x, y] = k.split(",").map(Number);
+        return { x, y };
+      };
+      const find = k => {
+        if (!(k in parent)) parent[k] = k;
+        if (parent[k] !== k) parent[k] = find(parent[k]);
+        return parent[k];
+      };
+      const union = (a, b) => {
+        const ra = find(a);
+        const rb = find(b);
+        if (ra !== rb) parent[ra] = rb;
+      };
+
+      components.forEach(c => {
+        find(key(c.p1));
+        find(key(c.p2));
+        if (c.type === "wire" || (c.type === "switch" && c.closed)) {
+          union(key(c.p1), key(c.p2));
+        }
+      });
+
+      // Merge all ground symbols into one reference root
+      const groundRoot = find(key(grounds[0].p1));
+      grounds.forEach(g => union(groundRoot, key(g.p1)));
+      const refRoot = find(groundRoot);
+
+      const resistors = components.filter(c => c.type === "resistor");
+      const sources = components.filter(c => c.type === "source");
+
+      if (sources.length === 0) {
+        showError(
+          "Missing DC Voltage Source",
+          "Add at least one <strong>DC Source</strong> to energize the circuit."
+        );
+        return;
+      }
+
+      // 3. Check for Shorted Voltage Sources (both terminals on the same electrical node)
+      for (const vSrc of sources) {
+        const rPlus = find(key(vSrc.p1));
+        const rMinus = find(key(vSrc.p2));
+        if (rPlus === rMinus) {
+          showError(
+            `Shorted Voltage Source (${vSrc.id})`,
+            `The positive (+) and negative (-) terminals of <strong>${vSrc.id} (${vSrc.value} V)</strong> are connected directly together through a wire, closed switch, or multiple grounds. Remove the shorting path.`,
+            [vSrc.p1, vSrc.p2]
+          );
+          return;
+        }
+      }
+
+      // Check for parallel ideal voltage sources with conflicting voltages
+      for (let i = 0; i < sources.length; i++) {
+        for (let j = i + 1; j < sources.length; j++) {
+          const s1 = sources[i];
+          const s2 = sources[j];
+          const a1 = find(key(s1.p1)), b1 = find(key(s1.p2));
+          const a2 = find(key(s2.p1)), b2 = find(key(s2.p2));
+
+          const samePolarity = (a1 === a2 && b1 === b2 && s1.value !== s2.value);
+          const oppPolarity = (a1 === b2 && b1 === a2 && s1.value !== -s2.value);
+          if (samePolarity || oppPolarity) {
+            showError(
+              `Conflicting Parallel Voltage Sources (${s1.id} & ${s2.id})`,
+              `Ideal voltage sources <strong>${s1.id}</strong> and <strong>${s2.id}</strong> are wired in parallel with unequal voltages, creating an invalid short circuit.`,
+              [s1.p1, s2.p1]
+            );
+            return;
+          }
+        }
+      }
+
+      // 4. Build Node Connectivity Graph (Resistors + Sources) to detect Floating Nodes & Disconnected Islands
+      const nodeDegree = {}; // Number of active branches (resistors/sources) attached to each node
+      const adj = {};        // Undirected adjacency between electrical nodes
+      const nodeSamplePt = {};
+
+      Object.keys(parent).forEach(k => {
+        const r = find(k);
+        if (!(r in nodeDegree)) {
+          nodeDegree[r] = 0;
+          adj[r] = new Set();
+          nodeSamplePt[r] = parseKey(k);
+        }
+      });
+
+      const activeBranches = [...resistors, ...sources];
+      activeBranches.forEach(comp => {
+        const r1 = find(key(comp.p1));
+        const r2 = find(key(comp.p2));
+        nodeDegree[r1] = (nodeDegree[r1] || 0) + 1;
+        nodeDegree[r2] = (nodeDegree[r2] || 0) + 1;
+        adj[r1].add(r2);
+        adj[r2].add(r1);
+      });
+
+      // Check for Floating Nodes (non-ground nodes with 0 or 1 branch connection — e.g. dangling wire/resistor/open switch)
+      for (const [root, degree] of Object.entries(nodeDegree)) {
+        if (root === refRoot) continue;
+        const pt = nodeSamplePt[root];
+
+        if (degree === 0) {
+          showError(
+            "Floating Wire / Isolated Node",
+            `There is an unconnected wire or open-switch terminal at grid <strong>(${pt.x}, ${pt.y})</strong> that is not attached to any closed loop. Connect or delete it.`,
+            [pt]
+          );
+          return;
+        }
+
+        if (degree === 1) {
+          showError(
+            "Floating Node (Open Circuit)",
+            `The node at grid <strong>(${pt.x}, ${pt.y})</strong> only has one component connected to it (a dead end or open switch). Complete the path back to Ground so current can flow.`,
+            [pt]
+          );
+          return;
+        }
+      }
+
+      // Check Reachability from Ground (BFS) to catch isolated sub-circuits with no ground return
+      const visited = new Set([refRoot]);
+      const queue = [refRoot];
+      while (queue.length > 0) {
+        const curr = queue.shift();
+        for (const neighbor of adj[curr]) {
+          if (!visited.has(neighbor)) {
+            visited.add(neighbor);
+            queue.push(neighbor);
+          }
+        }
+      }
+
+      for (const root of Object.keys(nodeDegree)) {
+        if (!visited.has(root)) {
+          const pt = nodeSamplePt[root];
+          showError(
+            "Floating Sub-Circuit (No Path to Ground)",
+            `The section around grid <strong>(${pt.x}, ${pt.y})</strong> has no conductive path to Ground (0 V). Connect a return wire to Ground.`,
+            [pt]
+          );
+          return;
+        }
+      }
+
+      // 5. Map each unique electrical node to an integer index (0 = Ground)
+      const rootToIndex = { [refRoot]: 0 };
+      let nodeCount = 0;
+
+      Object.keys(parent).forEach(k => {
+        const r = find(k);
+        if (!(r in rootToIndex)) {
+          nodeCount++;
+          rootToIndex[r] = nodeCount;
+        }
+      });
+
+      // 6. Build MNA Matrix A and Vector z of size (N + M)
+      const N = nodeCount;
+      const M = sources.length;
+      const size = N + M;
+
+      const A = Array.from({ length: size }, () => Array(size).fill(0));
+      const z = Array(size).fill(0);
+
+      // Stamp Resistors
+      resistors.forEach(r => {
+        const n1 = rootToIndex[find(key(r.p1))];
+        const n2 = rootToIndex[find(key(r.p2))];
+        const g = 1 / r.value;
+
+        if (n1 > 0) A[n1 - 1][n1 - 1] += g;
+        if (n2 > 0) A[n2 - 1][n2 - 1] += g;
+        if (n1 > 0 && n2 > 0) {
+          A[n1 - 1][n2 - 1] -= g;
+          A[n2 - 1][n1 - 1] -= g;
+        }
+      });
+
+      // Stamp Independent DC Voltage Sources (p1 = +, p2 = -)
+      sources.forEach((vSrc, idx) => {
+        const nPlus = rootToIndex[find(key(vSrc.p1))];
+        const nMinus = rootToIndex[find(key(vSrc.p2))];
+        const row = N + idx;
+
+        if (nPlus > 0) {
+          A[nPlus - 1][row] += 1;
+          A[row][nPlus - 1] += 1;
+        }
+        if (nMinus > 0) {
+          A[nMinus - 1][row] -= 1;
+          A[row][nMinus - 1] -= 1;
+        }
+        z[row] = vSrc.value;
+      });
+
+      // 7. Solve Linear System A * x = z
+      const x = gaussianElimination(A, z);
+      if (!x) {
+        showError(
+          "Unsolvable Circuit Topology",
+          "The circuit equations are linearly dependent (for example, a loop of pure voltage sources). Check your source connections."
+        );
+        return;
+      }
+
+      const nodeVoltages = [0];
+      for (let i = 0; i < N; i++) {
+        nodeVoltages.push(x[i]);
+      }
+
+      const pointToNodeLabel = {};
+      Object.keys(parent).forEach(k => {
+        const idx = rootToIndex[find(k)];
+        pointToNodeLabel[k] = idx === 0 ? "N0 (GND)" : `N${idx}`;
+      });
+      lastSolution = { pointToNodeLabel };
+      draw();
+
+      // 8. Render Node Voltages & Branch Currents
+      let html = `<div class="output-card"><h3>Node Voltages</h3>`;
+      for (let i = 0; i <= N; i++) {
+        const label = i === 0 ? "Node 0 (Ground)" : `Node ${i}`;
+        html += `<div class="row-item"><span>${label}</span><strong>${nodeVoltages[i].toFixed(4)} V</strong></div>`;
+      }
+      html += `</div>`;
+
+      html += `<div class="output-card"><h3>Branch Currents</h3>`;
+      sources.forEach((vSrc, idx) => {
+        const iDelivered = -x[N + idx];
+        html += `<div class="row-item"><span>${vSrc.id} (${vSrc.value}V)</span><strong>${iDelivered.toFixed(4)} A</strong></div>`;
+      });
+
+      resistors.forEach(r => {
+        const n1 = rootToIndex[find(key(r.p1))];
+        const n2 = rootToIndex[find(key(r.p2))];
+        const vDrop = nodeVoltages[n1] - nodeVoltages[n2];
+        const current = vDrop / r.value;
+        html += `<div class="row-item"><span>${r.id} (N${n1} → N${n2})</span><strong>${current.toFixed(4)} A</strong></div>`;
+      });
+
+      components.filter(c => c.type === "switch").forEach(sw => {
+        const state = sw.closed ? "Closed (0 V drop)" : "Open (0.0000 A)";
+        html += `<div class="row-item"><span>${sw.id}</span><span>${state}</span></div>`;
+      });
+
+      html += `</div>`;
+      output.innerHTML = html;
+    }
+
+    function gaussianElimination(A, b) {
+      const n = b.length;
+      const M = A.map((row, i) => [...row, b[i]]);
+
+      for (let col = 0; col < n; col++) {
+        let maxRow = col;
+        for (let row = col + 1; row < n; row++) {
+          if (Math.abs(M[row][col]) > Math.abs(M[maxRow][col])) {
+            maxRow = row;
+          }
+        }
+
+        if (Math.abs(M[maxRow][col]) < 1e-12) return null;
+
+        [M[col], M[maxRow]] = [M[maxRow], M[col]];
+
+        for (let row = col + 1; row < n; row++) {
+          const factor = M[row][col] / M[col][col];
+          for (let j = col; j <= n; j++) {
+            M[row][j] -= factor * M[col][j];
+          }
+        }
+      }
+
+      const x = Array(n).fill(0);
+      for (let i = n - 1; i >= 0; i--) {
+        let sum = M[i][n];
+        for (let j = i + 1; j < n; j++) {
+          sum -= M[i][j] * x[j];
+        }
+        x[i] = sum / M[i][i];
+      }
+      return x;
+    }
+
+    loadSeriesPreset();
+  </script>
+</body>
+</html>
