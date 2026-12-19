@@ -16,3 +16,9 @@ Update the nodal analysis solver so it show a clear error message for a floating
           Showed clear error instead of running 0A.
 # Shorted voltage source :
           Showed clear error when source terminals were shorted directly.
+### Part 1 — Undo, Rotate, mA Display & Solver Error Guard
+- **Key Changes (`index.html`):**
+  - Added an **Undo** button and `Ctrl+Z`.
+  - Added a **Select / Rotate** tool, **Rotate 90°** button.
+  - Updated branch current output to show `mA` alongside `A` (e.g., `6.000 mA (0.0060 A)`).
+  - Hardened MNA pre-checks and input validation for missing ground, shorted voltage sources, conflicting parallel sources, invalid/shorted resistors, floating/dangling nodes, and unreachable ground paths.
