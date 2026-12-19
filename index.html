@@ -188,6 +188,23 @@
       padding-bottom: 4px;
     }
 
+    .warn-card {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid var(--warning);
+      border-radius: 6px;
+      padding: 12px;
+      color: #fde68a;
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+
+    .warn-card strong.title {
+      display: block;
+      color: var(--warning);
+      font-size: 0.88rem;
+      margin-bottom: 4px;
+    }
+
     .row-item {
       display: flex;
       justify-content: space-between;
@@ -221,6 +238,26 @@
       font-size: 0.9rem;
       margin-bottom: 4px;
     }
+
+    .status-toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+    }
+
+    .status-toast.show {
+      opacity: 1;
+    }
   </style>
 </head>
 <body>
@@ -228,6 +265,9 @@
   <header>
     <h1>DC Grid Circuit Simulator — Nodal Analysis</h1>
     <div class="header-actions">
+      <button id="newBtn" title="Start a blank schematic">New Schematic</button>
+      <button id="saveBtn" title="Download schematic as JSON">Save</button>
+      <button id="copyBtn" title="Copy schematic JSON to clipboard">Copy</button>
       <button id="undoBtn" disabled title="Shortcut: Ctrl+Z">Undo</button>
       <button id="rotateBtn" disabled title="Shortcut: R">Rotate 90°</button>
       <button id="presetBtn">Load Series Example</button>
@@ -240,7 +280,7 @@
     <aside class="toolbar">
       <h2>Components</h2>
       <button class="tool-btn active" data-tool="wire">&#9472; Wire</button>
-      <button class="tool-btn" data-tool="source">&#9889; DC Source (V)</button>
+      <button class="tool-btn" data-tool="source">&#9889; DC Source (V / Imax)</button>
       <button class="tool-btn" data-tool="resistor">&#12336; Resistor (&Omega;)</button>
       <button class="tool-btn" data-tool="switch">&#9211; Switch</button>
       <button class="tool-btn" data-tool="ground">&#9178; Ground (0V)</button>
@@ -249,10 +289,10 @@
 
       <div class="hint-box">
         <strong>Controls:</strong><br>
-        1. Drag between dots to place parts; click for Ground.<br>
-        2. Click a part to select, then <strong>Rotate 90°</strong> (or <code>R</code>).<br>
-        3. Double-click to edit V/Ω or toggle switch.<br>
-        4. <strong>Undo</strong> (<code>Ctrl+Z</code>) reverts last change.
+        1. Drag between dots; click for Ground.<br>
+        2. DC Source asks for Voltage (V) and optional Max Current (A, 0 = none).<br>
+        3. Double-click to edit values or toggle switch.<br>
+        4. <strong>Save</strong> downloads JSON; <strong>Copy</strong> copies JSON.
       </div>
     </aside>
 
@@ -270,6 +310,8 @@
     </aside>
   </div>
 
+  <div id="toast" class="status-toast"></div>
+
   <script>
     const canvas = document.getElementById("gridCanvas");
     const ctx = canvas.getContext("2d");
@@ -285,6 +327,15 @@
     let dragStart = null;
     let hoverGrid = null;
     let lastSolution = null;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
 
     function cloneComponents(list) {
       return list.map(c => ({
@@ -292,6 +343,51 @@
         p1: { ...c.p1 },
         p2: { ...c.p2 }
       }));
+    }
+
+    function buildSchematicPayload() {
+      return {
+        format: "dc-grid-schematic-v1",
+        savedAt: new Date().toISOString(),
+        selectedId,
+        components: cloneComponents(components)
+      };
+    }
+
+    function saveSchematicFile() {
+      const json = JSON.stringify(buildSchematicPayload(), null, 2);
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "circuit-schematic.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Saved circuit-schematic.json");
+    }
+
+    async function copySchematicJson() {
+      const json = JSON.stringify(buildSchematicPayload(), null, 2);
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(json);
+          showToast("Copied schematic JSON to clipboard");
+          return;
+        }
+      } catch (_) {
+        // Fall through to textarea fallback
+      }
+      const ta = document.createElement("textarea");
+      ta.value = json;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      showToast("Copied schematic JSON to clipboard");
     }
 
     function pushHistory() {
@@ -344,7 +440,6 @@
       const np1 = rotPt(comp.p1);
       const np2 = rotPt(comp.p2);
       if (np1.x === np2.x && np1.y === np2.y) {
-        // Fallback for 1-unit segments: rotate around p1
         comp.p2 = clampGrid({
           x: comp.p1.x - (comp.p2.y - comp.p1.y),
           y: comp.p1.y + (comp.p2.x - comp.p1.x)
@@ -358,9 +453,21 @@
       draw();
     }
 
+    function newSchematic() {
+      if (components.length > 0) pushHistory();
+      components = [];
+      selectedId = null;
+      lastSolution = null;
+      syncActionButtons();
+      document.getElementById("outputContainer").innerHTML =
+        `<div class="output-card">New blank schematic ready. Place a DC source, ground, wires, and resistors, then click <strong>Run Nodal Analysis</strong>.</div>`;
+      draw();
+      showToast("Created new schematic");
+    }
+
     function loadSeriesPreset() {
       components = [
-        { id: "V1", type: "source", p1: { x: 4, y: 3 }, p2: { x: 4, y: 7 }, value: 10 },
+        { id: "V1", type: "source", p1: { x: 4, y: 3 }, p2: { x: 4, y: 7 }, value: 10, maxCurrent: 0 },
         { id: "W1", type: "wire", p1: { x: 4, y: 3 }, p2: { x: 7, y: 3 } },
         { id: "SW1", type: "switch", p1: { x: 7, y: 3 }, p2: { x: 9, y: 3 }, closed: true },
         { id: "R1", type: "resistor", p1: { x: 9, y: 3 }, p2: { x: 13, y: 3 }, value: 100 },
@@ -369,7 +476,7 @@
         { id: "GND", type: "ground", p1: { x: 4, y: 7 }, p2: { x: 4, y: 7 } }
       ];
       history = [];
-      selectedId = "R1";
+      selectedId = "V1";
       lastSolution = null;
       syncActionButtons();
       draw();
@@ -383,6 +490,9 @@
       });
     });
 
+    document.getElementById("newBtn").addEventListener("click", newSchematic);
+    document.getElementById("saveBtn").addEventListener("click", saveSchematicFile);
+    document.getElementById("copyBtn").addEventListener("click", copySchematicJson);
     document.getElementById("undoBtn").addEventListener("click", undoLastChange);
     document.getElementById("rotateBtn").addEventListener("click", rotateSelected90);
 
@@ -518,10 +628,13 @@
           added = { id: nextId("R"), type: "resistor", p1: dragStart, p2: dragEnd, value: val };
         }
       } else if (currentTool === "source") {
-        const raw = prompt("Enter DC Voltage (V) [First click = +, Second click = -]:", "12");
-        const val = Number(raw);
-        if (raw !== null && Number.isFinite(val)) {
-          added = { id: nextId("V"), type: "source", p1: dragStart, p2: dragEnd, value: val };
+        const rawV = prompt("Enter DC Voltage (V) [First click = +, Second click = -]:", "12");
+        const val = Number(rawV);
+        if (rawV !== null && Number.isFinite(val)) {
+          const rawI = prompt("Enter Max Current Limit in Amps (A) [0 = unlimited]:", "0");
+          const maxI = Number(rawI);
+          const safeMaxI = rawI !== null && Number.isFinite(maxI) && maxI >= 0 ? maxI : 0;
+          added = { id: nextId("V"), type: "source", p1: dragStart, p2: dragEnd, value: val, maxCurrent: safeMaxI };
         }
       } else if (currentTool === "switch") {
         added = { id: nextId("SW"), type: "switch", p1: dragStart, p2: dragEnd, closed: true };
@@ -559,14 +672,20 @@
           draw();
         }
       } else if (target.type === "source") {
-        const raw = prompt(`Update DC voltage for ${target.id} (V):`, target.value);
-        const val = Number(raw);
-        if (raw !== null && Number.isFinite(val)) {
-          pushHistory();
-          target.value = val;
-          lastSolution = null;
-          draw();
-        }
+        const rawV = prompt(`Update DC voltage for ${target.id} (V):`, target.value);
+        const val = Number(rawV);
+        if (rawV === null || !Number.isFinite(val)) return;
+
+        const currentLimit = target.maxCurrent ?? 0;
+        const rawI = prompt(`Update max current limit for ${target.id} (A) [0 = unlimited]:`, currentLimit);
+        const maxI = Number(rawI);
+        if (rawI === null || !Number.isFinite(maxI) || maxI < 0) return;
+
+        pushHistory();
+        target.value = val;
+        target.maxCurrent = maxI;
+        lastSolution = null;
+        draw();
       }
     });
 
@@ -730,7 +849,8 @@
         ctx.fillText("-", mid + 11, -14);
         ctx.fillStyle = "#f1f5f9";
         ctx.font = "12px sans-serif";
-        ctx.fillText(`${c.id}: ${c.value}V`, mid - 22, 22);
+        const limitLabel = c.maxCurrent > 0 ? ` / ${c.maxCurrent}A max` : "";
+        ctx.fillText(`${c.id}: ${c.value}V${limitLabel}`, mid - 34, 22);
       } else if (c.type === "switch") {
         ctx.strokeStyle = c.closed ? "#22c55e" : "#ef4444";
         const mid = len / 2;
@@ -976,7 +1096,20 @@
       lastSolution = { pointToNodeLabel };
       draw();
 
-      let html = `<div class="output-card"><h3>Node Voltages</h3>`;
+      const warnings = [];
+      sources.forEach((vSrc, idx) => {
+        const iDelivered = -x[N + idx];
+        if (vSrc.maxCurrent > 0 && Math.abs(iDelivered) > vSrc.maxCurrent) {
+          warnings.push(`${vSrc.id}: drawing ${Math.abs(iDelivered).toFixed(4)} A > limit ${vSrc.maxCurrent.toFixed(4)} A`);
+        }
+      });
+
+      let html = "";
+      if (warnings.length > 0) {
+        html += `<div class="warn-card"><strong class="title">&#9888; Source Current Limit Exceeded</strong>${warnings.join("<br>")}</div>`;
+      }
+
+      html += `<div class="output-card"><h3>Node Voltages</h3>`;
       for (let i = 0; i <= N; i++) {
         const label = i === 0 ? "Node 0 (Ground)" : `Node ${i}`;
         html += `<div class="row-item"><span>${label}</span><strong>${nodeVoltages[i].toFixed(4)} V</strong></div>`;
@@ -986,7 +1119,8 @@
       html += `<div class="output-card"><h3>Branch Currents (mA &amp; A)</h3>`;
       sources.forEach((vSrc, idx) => {
         const iDelivered = -x[N + idx];
-        html += `<div class="row-item"><span>${vSrc.id} (${vSrc.value}V)</span><strong class="current-val">${formatCurrent(iDelivered)}</strong></div>`;
+        const limitTag = vSrc.maxCurrent > 0 ? ` [max ${vSrc.maxCurrent}A]` : "";
+        html += `<div class="row-item"><span>${vSrc.id} (${vSrc.value}V${limitTag})</span><strong class="current-val">${formatCurrent(iDelivered)}</strong></div>`;
       });
 
       resistors.forEach(r => {
