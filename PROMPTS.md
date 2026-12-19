@@ -28,4 +28,8 @@ Update the nodal analysis solver so it show a clear error message for a floating
 - There is no option to save the current file.
 - There is no option to adjust the current of source.
 - There is no option to copy the item.
+- **Error Fixation**
+  **Prompt**
+  Add save button to save the file and there is also an option of new schematic  and add the option to adjust dc source current along with voltage and also add the option of copy button in index.html.
+  
 
