@@ -36,7 +36,10 @@ Update the nodal analysis solver so it show a clear error message for a floating
   12v source in parallel with two resistors of 1k ohm
   #After Running:
   Source current is 24mA because 12V delivered the same 24mA.
-**Further needs:**
+ **Further needs:**
   - There is no option to select whole circuit at a time.
   - There is no option to adjust current in mA for source.
+  # Prompt:
+  Now add a selection button to select whole circuit at a time and there must be an option of adjusting currents in mA and A both for source.
+  # Status: Worked
 
