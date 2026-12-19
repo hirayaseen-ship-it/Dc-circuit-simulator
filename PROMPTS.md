@@ -22,3 +22,10 @@ Update the nodal analysis solver so it show a clear error message for a floating
   - Added a **Select / Rotate** tool, **Rotate 90°** button.
   - Updated branch current output to show `mA` alongside `A` (e.g., `6.000 mA (0.0060 A)`).
   - Hardened MNA pre-checks and input validation for missing ground, shorted voltage sources, conflicting parallel sources, invalid/shorted resistors, floating/dangling nodes, and unreachable ground paths.
+
+### Status:Worked
+**Further Problems**
+- There is no option to save the current file.
+- There is no option to adjust the current of source.
+- There is no option to copy the item.
+
