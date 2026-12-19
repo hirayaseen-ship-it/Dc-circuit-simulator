@@ -42,3 +42,5 @@ Update the nodal analysis solver so it show a clear error message for a floating
   # Prompt:
   Now add a selection button to select whole circuit at a time and there must be an option of adjusting currents in mA and A both for source.
   # Status: Worked
+#History:
+There is a need of History so that we can see our previous circuits.
