@@ -16,7 +16,7 @@ Starts with the simple version for one source and two resistors in series ,and e
           Showed clear error instead of running 0A.
  - **Shorted voltage source :**
           Showed clear error when source terminals were shorted directly.
-### Part 1 — Undo, Rotate, mA Display & Solver Error Guard
+# Part 1 — Undo, Rotate, mA Display & Solver Error Guard
  **Key Changes (`index.html`):**
   - Added an **Undo** button and `Ctrl+Z`.
   - Added a **Select / Rotate** tool, **Rotate 90°** button.
@@ -24,25 +24,25 @@ Starts with the simple version for one source and two resistors in series ,and e
   - Hardened MNA pre-checks and input validation for missing ground, shorted voltage sources, conflicting parallel sources, invalid/shorted resistors,      
     floating/dangling nodes, and unreachable ground paths.
  **Status:** Worked
-### Further Problems
+# Further Problems
 - There is no option to save the current file.
 - There is no option to adjust the current of source.
 - There is no option to copy the item.
-### Error Fixation
+# Error Fixation
   **Prompt**
      Add save button to save the file and there is also an option of new schematic  and add the option to adjust dc source current along with voltage and also           add the option of copy button in index.html.
   **Status:** Worked
  #  Test
     12v source in parallel with two resistors of 1k ohm
- # After Running:
+ ### After Running:
     Source current is 24mA because 12V delivered the same 24mA.
- ### Further needs:
+ # Further needs:
 - There is no option to select whole circuit at a time.
 - There is no option to adjust current in mA for source.
   **Prompt:**
      Now add a selection button to select whole circuit at a time and there must be an option of adjusting currents in mA and A both for source.
   **Status:** Worked
-### History:
+# History:
      There is a need of History so that we can see our previous circuits.
  **Prompt:**
      Now add the option of History in which we can see the circuits we make before going to new schematic.
@@ -50,7 +50,7 @@ Starts with the simple version for one source and two resistors in series ,and e
  **Prompt:**
      Remove the bug from code so that it runs easily.
  **Status:** worked
-### More options:
+# More options:
 - There is also a need to shuffle items by drag and drop.
  **Prompt**
      Also add the Shuffle option to Shuffle the items positions and also show the max current that we can give to the source after adjusting its voltage value.
