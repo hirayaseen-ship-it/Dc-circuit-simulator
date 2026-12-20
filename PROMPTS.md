@@ -49,5 +49,5 @@ Now add the option of History in which we can see the circuits we make before go
 ### Status: not worked
 ### Prompt:
 Remove the bug from code so that it runs easily.
-  
+### Status: worked
 
