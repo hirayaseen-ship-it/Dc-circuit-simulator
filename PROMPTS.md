@@ -17,13 +17,13 @@ Update the nodal analysis solver so it show a clear error message for a floating
 # Shorted voltage source :
           Showed clear error when source terminals were shorted directly.
 ### Part 1 — Undo, Rotate, mA Display & Solver Error Guard
-- **Key Changes (`index.html`):**
+ **Key Changes (`index.html`):**
   - Added an **Undo** button and `Ctrl+Z`.
   - Added a **Select / Rotate** tool, **Rotate 90°** button.
   - Updated branch current output to show `mA` alongside `A` (e.g., `6.000 mA (0.0060 A)`).
   - Hardened MNA pre-checks and input validation for missing ground, shorted voltage sources, conflicting parallel sources, invalid/shorted resistors, floating/dangling nodes, and unreachable ground paths.
 
-### Status:Worked
+ ### Status:Worked
 **Further Problems**
 - There is no option to save the current file.
 - There is no option to adjust the current of source.
@@ -32,7 +32,7 @@ Update the nodal analysis solver so it show a clear error message for a floating
   **Prompt**
   Add save button to save the file and there is also an option of new schematic  and add the option to adjust dc source current along with voltage and also add the option of copy button in index.html.
   ### Status: Worked
-  # Test
+ # Test
   12v source in parallel with two resistors of 1k ohm
   #After Running:
   Source current is 24mA because 12V delivered the same 24mA.
@@ -55,4 +55,4 @@ Remove the bug from code so that it runs easily.
   **Prompt**
   Also add the Shuffle option to Shuffle the items positions and also show the max current that we can give to the source after adjusting its voltage value.
   Add the option of adjusting the current of source in mA.
-
+  **Status:** worked
