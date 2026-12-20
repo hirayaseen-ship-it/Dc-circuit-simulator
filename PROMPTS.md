@@ -45,5 +45,8 @@ Update the nodal analysis solver so it show a clear error message for a floating
 ### History:
 There is a need of History so that we can see our previous circuits.
 ### Prompt:
-Now add the option of History in which we can see the circuits we make before going to new schematic
+Now add the option of History in which we can see the circuits we make before going to new schematic.
+### Status: not worked
+
+  
 
