@@ -57,4 +57,4 @@ Starts with the simple version for one source and two resistors in series ,and e
      Add the option of adjusting the current of source in mA.
  **Status:** worked
 # Test:
-     Test the new checklist and it works accurately , also indicate error when there is no ground,shorted source or floating element.
+  Test the new checklist and it works accurately , also indicate error when there is no ground,shorted source or floating element.
