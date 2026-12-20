@@ -47,6 +47,7 @@ There is a need of History so that we can see our previous circuits.
 ### Prompt:
 Now add the option of History in which we can see the circuits we make before going to new schematic.
 ### Status: not worked
-
+### Prompt:
+Remove the bug from code so that it runs easily.
   
 
