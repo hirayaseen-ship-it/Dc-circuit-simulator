@@ -50,4 +50,9 @@ Now add the option of History in which we can see the circuits we make before go
 ### Prompt:
 Remove the bug from code so that it runs easily.
 ### Status: worked
+### More options:
+- There is also a need to shuffle items by drag and drop.
+  **Prompt**
+  Also add the Shuffle option to Shuffle the items positions and also show the max current that we can give to the source after adjusting its voltage value.
+  Add the option of adjusting the current of source in mA.
 
