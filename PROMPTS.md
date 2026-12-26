@@ -58,3 +58,20 @@ Starts with the simple version for one source and two resistors in series ,and e
  **Status:** worked
 # Test:
   Test the new checklist and it works accurately , also indicate error when there is no ground,shorted source or floating element.
+# Animation:
+  Add Animation Feature so that we can see the flow of current.
+# Current Source:
+  Add a current source button .
+# Status: worked
+# One Extra:
+  - Add a voltmeter to measure the voltage across each resistor separately.
+  - Add an Ammeter to measure the current across each resistors separately.
+  - Add Export PNG
+  - Add the feature to check my own answer and the program tells that either is it right or wrong.
+# status : not worked
+# Prompt:
+   Try again the code didn't run.
+# Status: Worked
+
+  
+  
