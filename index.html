@@ -1,1670 +1,393 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Grid DC Circuit Simulator (Nodal Analysis)</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --success: #22c55e;
-      --danger: #ef4444;
-      --warning: #f59e0b;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      overflow: hidden;
-    }
-
-    header {
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    header h1 {
-      font-size: 1.05rem;
-      font-weight: 600;
-      color: var(--accent);
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    button {
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 8px 12px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.85rem;
-      font-weight: 500;
-      transition: all 0.15s ease;
-    }
-
-    button:hover:not(:disabled) {
-      border-color: var(--accent);
-    }
-
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    button.active {
-      background: var(--accent);
-      color: #0f172a;
-      border-color: var(--accent);
-      font-weight: 600;
-    }
-
-    button.run-btn {
-      background: var(--success);
-      color: #052e16;
-      border-color: var(--success);
-      font-weight: 700;
-    }
-
-    button.run-btn:hover:not(:disabled) {
-      filter: brightness(1.1);
-    }
-
-    button.danger-btn {
-      color: var(--danger);
-      border-color: rgba(239, 68, 68, 0.4);
-    }
-
-    .workspace {
-      display: flex;
-      flex: 1;
-      overflow: hidden;
-    }
-
-    .toolbar {
-      width: 220px;
-      background: var(--panel);
-      border-right: 1px solid var(--border);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-
-    .toolbar h2, .results-panel h2 {
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      margin-bottom: 2px;
-    }
-
-    .tool-btn {
-      text-align: left;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .hint-box {
-      margin-top: auto;
-      background: rgba(15, 23, 42, 0.6);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 10px;
-      font-size: 0.77rem;
-      color: var(--muted);
-      line-height: 1.45;
-    }
-
-    .canvas-container {
-      flex: 1;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      background: #0b1120;
-      position: relative;
-      overflow: auto;
-    }
-
-    canvas {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      cursor: crosshair;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-    }
-
-    .results-panel {
-      width: 340px;
-      background: var(--panel);
-      border-left: 1px solid var(--border);
-      padding: 16px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .output-card {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 12px;
-      font-size: 0.84rem;
-      line-height: 1.5;
-    }
-
-    .output-card h3 {
-      font-size: 0.84rem;
-      color: var(--accent);
-      margin-bottom: 6px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 4px;
-    }
-
-    .warn-card {
-      background: rgba(245, 158, 11, 0.16);
-      border: 1px solid var(--warning);
-      border-radius: 6px;
-      padding: 12px;
-      color: #fde68a;
-      font-size: 0.84rem;
-      line-height: 1.5;
-    }
-
-    .warn-card strong.title {
-      display: block;
-      color: var(--warning);
-      font-size: 0.88rem;
-      margin-bottom: 4px;
-    }
-
-    .row-item {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 4px 0;
-      border-bottom: 1px dashed rgba(51, 65, 85, 0.5);
-    }
-
-    .row-item:last-child {
-      border-bottom: none;
-    }
-
-    .current-val {
-      text-align: right;
-      white-space: nowrap;
-    }
-
-    .error-card {
-      background: rgba(127, 29, 29, 0.25);
-      border: 1px solid var(--danger);
-      border-radius: 6px;
-      padding: 12px;
-      color: #fecaca;
-      font-size: 0.84rem;
-      line-height: 1.5;
-    }
-
-    .error-card strong.title {
-      display: block;
-      color: var(--danger);
-      font-size: 0.9rem;
-      margin-bottom: 4px;
-    }
-
-    .status-toast {
-      position: fixed;
-      bottom: 16px;
-      right: 16px;
-      background: var(--panel);
-      border: 1px solid var(--accent);
-      color: var(--text);
-      padding: 8px 14px;
-      border-radius: 6px;
-      font-size: 0.82rem;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-      z-index: 60;
-    }
-
-    .status-toast.show {
-      opacity: 1;
-    }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.72);
-      display: none;
-      justify-content: center;
-      align-items: center;
-      z-index: 50;
-      padding: 20px;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal {
-      width: 100%;
-      max-width: 560px;
-      max-height: 80vh;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-    }
-
-    .modal-header {
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .modal-header h2 {
-      font-size: 1rem;
-      color: var(--accent);
-    }
-
-    .modal-body {
-      padding: 14px 18px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .history-item {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .history-meta {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .history-title {
-      font-weight: 600;
-      font-size: 0.9rem;
-      color: var(--text);
-    }
-
-    .history-sub {
-      font-size: 0.76rem;
-      color: var(--muted);
-    }
-
-    .history-actions {
-      display: flex;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .modal-footer {
-      padding: 12px 18px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DC Grid Circuit Simulator</title>
+<style>
+:root{--bg:#0a0f1f;--panel:#141c33;--soft:#1c2642;--line:#2a365c;--text:#eaf0ff;--accent:#38bdf8}
+body.light{--bg:#eef2ff;--panel:#ffffff;--soft:#f4f6ff;--line:#dbe1f5;--text:#1b2140;--accent:#4f46e5}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at top left,rgba(99,102,241,.22),transparent 45%),var(--bg);color:var(--text);font:14px "Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 20px;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+h1{font-size:20px;margin:0 auto 0 0;background:linear-gradient(90deg,#38bdf8,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+button,select{background:var(--soft);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;font:inherit;transition:.15s}
+button:hover,select:hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:0 4px 12px rgba(56,189,248,.25)}
+button.on{background:linear-gradient(135deg,#0ea5e9,#6366f1);border-color:transparent;color:#fff;font-weight:600}
+#del{color:#f87171}
+#actions{width:100%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+#run{background:linear-gradient(135deg,#22c55e,#16a34a);border-color:transparent;color:#fff;font-weight:700;min-width:96px}
+#run.on{background:linear-gradient(135deg,#f43f5e,#dc2626)}
+main{display:grid;grid-template-columns:180px minmax(0,1fr) 350px;gap:16px;padding:16px;align-items:start}
+#tools,#out{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 10px 28px rgba(0,0,0,.18)}
+#tools{display:flex;flex-direction:column;gap:7px}
+#tools button{text-align:left}
+#tools span{font-size:12px;opacity:.7;line-height:1.6;margin-top:8px}
+canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.3);cursor:crosshair;touch-action:none}
+#out{max-height:calc(100vh - 160px);overflow:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;margin-bottom:14px;font-size:13px;background:var(--soft);border-radius:12px;overflow:hidden}
+th{background:rgba(99,102,241,.22);color:var(--accent);text-align:left}
+td,th{padding:8px}
+td{border-top:1px solid var(--line)}
+.err{border:1px solid #ef4444;background:rgba(239,68,68,.12);border-radius:12px;padding:12px}
+@media(max-width:1000px){main{grid-template-columns:150px minmax(0,1fr)}#out{grid-column:1/-1;max-height:none}}
+</style>
 </head>
 <body>
-
-  <header>
-    <h1>DC Grid Circuit Simulator — Nodal Analysis</h1>
-    <div class="header-actions">
-      <button id="newBtn" title="Save current circuit to History and start blank">New Schematic</button>
-      <button id="historyBtn" title="View saved circuits">History (0)</button>
-      <button id="saveBtn" title="Download schematic as JSON">Save</button>
-      <button id="copyBtn" title="Copy schematic JSON to clipboard">Copy</button>
-      <button id="selectAllBtn" title="Shortcut: Ctrl+A">Select All</button>
-      <button id="shuffleBtn" title="Randomly shuffle all component positions">Shuffle All</button>
-      <button id="undoBtn" disabled title="Shortcut: Ctrl+Z">Undo</button>
-      <button id="rotateBtn" disabled title="Shortcut: R">Rotate 90°</button>
-      <button id="presetBtn">Load Series Example</button>
-      <button id="clearBtn" class="danger-btn">Clear Grid</button>
-      <button id="runBtn" class="run-btn">&#9654; Run Nodal Analysis</button>
-    </div>
-  </header>
-
-  <div class="workspace">
-    <aside class="toolbar">
-      <h2>Components</h2>
-      <button class="tool-btn active" data-tool="wire">&#9472; Wire</button>
-      <button class="tool-btn" data-tool="source">&#9889; DC Source (V / Imax)</button>
-      <button class="tool-btn" data-tool="resistor">&#12336; Resistor (&Omega;)</button>
-      <button class="tool-btn" data-tool="switch">&#9211; Switch</button>
-      <button class="tool-btn" data-tool="ground">&#9178; Ground (0V)</button>
-      <button class="tool-btn" data-tool="select">&#9998; Select / Move</button>
-      <button class="tool-btn" data-tool="shuffleDrag">&#8645; Shuffle Drag</button>
-      <button class="tool-btn" data-tool="delete">&#10005; Delete Item</button>
-
-      <div class="hint-box">
-        <strong>Controls:</strong><br>
-        1. Drag between dots; click for Ground.<br>
-        2. <strong>Shuffle Drag:</strong> drag any item to reposition it on the grid.<br>
-        3. Source limit accepts <code>mA</code> or <code>A</code> (e.g. <code>24mA</code>, <code>0.024A</code>, <code>0</code> = none).<br>
-        4. Double-click to edit values or toggle switch.
-      </div>
-    </aside>
-
-    <main class="canvas-container">
-      <canvas id="gridCanvas" width="720" height="520"></canvas>
-    </main>
-
-    <aside class="results-panel">
-      <h2>Simulation Output</h2>
-      <div id="outputContainer">
-        <div class="output-card">
-          Click <strong>Run Nodal Analysis</strong> to solve the active circuit. Node labels (N0, N1...) will appear directly on the grid.
-        </div>
-      </div>
-    </aside>
-  </div>
-
-  <div id="historyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
-    <div class="modal">
-      <div class="modal-header">
-        <h2 id="historyTitle">Saved Circuit History</h2>
-        <button id="closeHistoryBtn">Close</button>
-      </div>
-      <div id="historyList" class="modal-body"></div>
-      <div class="modal-footer">
-        <button id="snapshotNowBtn">Snapshot Current</button>
-        <button id="clearHistoryBtn" class="danger-btn">Clear History</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="toast" class="status-toast"></div>
-
-  <script>
-    window.addEventListener("DOMContentLoaded", () => {
-      const canvas = document.getElementById("gridCanvas");
-      const ctx = canvas ? canvas.getContext("2d") : null;
-      if (!canvas || !ctx) return;
-
-      const GRID_SIZE = 40;
-      const MAX_GRID_X = Math.floor(canvas.width / GRID_SIZE);
-      const MAX_GRID_Y = Math.floor(canvas.height / GRID_SIZE);
-      const HISTORY_STORAGE_KEY = "dc_grid_schematic_history_v1";
-      const MAX_HISTORY_ITEMS = 25;
-
-      let currentTool = "wire";
-      let components = [];
-      let history = [];
-      let circuitHistory = loadCircuitHistoryFromStorage();
-      let selectedIds = new Set();
-      let activeRotateId = null;
-
-      let isDragging = false;
-      let isMovingGroup = false;
-      let isShuffleDragging = false;
-      let shuffleTargetId = null;
-      let moveLastGrid = null;
-      let moveSnapshotPushed = false;
-      let dragStart = null;
-      let hoverGrid = null;
-      let lastSolution = null;
-      let toastTimer = null;
-
-      function showToast(msg) {
-        const el = document.getElementById("toast");
-        if (!el) return;
-        el.textContent = msg;
-        el.classList.add("show");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
-      }
-
-      function cloneComponents(list) {
-        return list.map(c => ({
-          ...c,
-          p1: { ...c.p1 },
-          p2: { ...c.p2 }
-        }));
-      }
-
-      function loadCircuitHistoryFromStorage() {
-        try {
-          if (typeof localStorage === "undefined") return [];
-          const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
-          const parsed = raw ? JSON.parse(raw) : [];
-          return Array.isArray(parsed) ? parsed : [];
-        } catch (_) {
-          return [];
-        }
-      }
-
-      function saveCircuitHistoryToStorage() {
-        try {
-          if (typeof localStorage !== "undefined") {
-            localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(circuitHistory));
-          }
-        } catch (_) {}
-        updateHistoryButtonLabel();
-      }
-
-      function updateHistoryButtonLabel() {
-        const btn = document.getElementById("historyBtn");
-        if (btn) btn.textContent = `History (${circuitHistory.length})`;
-      }
-
-      function summarizeComponents(list) {
-        const sources = list.filter(c => c.type === "source");
-        const resistors = list.filter(c => c.type === "resistor");
-        const switches = list.filter(c => c.type === "switch");
-        const grounds = list.filter(c => c.type === "ground");
-        const vSummary = sources.map(s => `${s.value}V`).join(", ");
-        return [
-          `${sources.length} source${sources.length === 1 ? "" : "s"}${vSummary ? ` (${vSummary})` : ""}`,
-          `${resistors.length} R`,
-          `${switches.length} SW`,
-          `${grounds.length} GND`
-        ].join(" · ");
-      }
-
-      function archiveCurrentCircuit(labelPrefix = "Circuit") {
-        if (components.length === 0) return false;
-        const entry = {
-          id: `hist_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          name: `${labelPrefix} #${circuitHistory.length + 1}`,
-          savedAt: new Date().toLocaleString(),
-          summary: summarizeComponents(components),
-          components: cloneComponents(components)
-        };
-        circuitHistory.unshift(entry);
-        if (circuitHistory.length > MAX_HISTORY_ITEMS) {
-          circuitHistory = circuitHistory.slice(0, MAX_HISTORY_ITEMS);
-        }
-        saveCircuitHistoryToStorage();
-        return true;
-      }
-
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
-      }
-
-      function renderHistoryModal() {
-        const listEl = document.getElementById("historyList");
-        const clearBtn = document.getElementById("clearHistoryBtn");
-        if (clearBtn) clearBtn.disabled = circuitHistory.length === 0;
-        if (!listEl) return;
-
-        if (circuitHistory.length === 0) {
-          listEl.innerHTML = `
-            <div class="output-card">
-              No saved circuits yet. Circuits are auto-saved here on <strong>New Schematic</strong> or <strong>Clear Grid</strong>, or click <strong>Snapshot Current</strong>.
-            </div>
-          `;
-          return;
-        }
-
-        listEl.innerHTML = circuitHistory.map(entry => `
-          <div class="history-item" data-id="${entry.id}">
-            <div class="history-meta">
-              <div class="history-title">${escapeHtml(entry.name)}</div>
-              <div class="history-sub">${escapeHtml(entry.savedAt)} — ${escapeHtml(entry.summary)}</div>
-            </div>
-            <div class="history-actions">
-              <button class="hist-load" data-id="${entry.id}">Load</button>
-              <button class="hist-rename" data-id="${entry.id}">Rename</button>
-              <button class="danger-btn hist-delete" data-id="${entry.id}">Delete</button>
-            </div>
-          </div>
-        `).join("");
-      }
-
-      function openHistoryModal() {
-        renderHistoryModal();
-        document.getElementById("historyModal").classList.add("open");
-      }
-
-      function closeHistoryModal() {
-        document.getElementById("historyModal").classList.remove("open");
-      }
-
-      function buildSchematicPayload() {
-        return {
-          format: "dc-grid-schematic-v1",
-          savedAt: new Date().toISOString(),
-          selectedIds: Array.from(selectedIds),
-          components: cloneComponents(components)
-        };
-      }
-
-      function saveSchematicFile() {
-        const json = JSON.stringify(buildSchematicPayload(), null, 2);
-        const blob = new Blob([json], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "circuit-schematic.json";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast("Saved circuit-schematic.json");
-      }
-
-      async function copySchematicJson() {
-        const json = JSON.stringify(buildSchematicPayload(), null, 2);
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(json);
-            showToast("Copied schematic JSON to clipboard");
-            return;
-          }
-        } catch (_) {}
-        const ta = document.createElement("textarea");
-        ta.value = json;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand("copy"); } catch (_) {}
-        ta.remove();
-        showToast("Copied schematic JSON to clipboard");
-      }
-
-      function parseCurrentInputToAmps(raw) {
-        if (raw === null) return null;
-        const trimmed = String(raw).trim().toLowerCase();
-        if (trimmed === "") return 0;
-
-        const maMatch = trimmed.match(/^([+-]?\d*\.?\d+)\s*ma$/);
-        if (maMatch) {
-          const val = Number(maMatch[1]);
-          return Number.isFinite(val) && val >= 0 ? val / 1000 : NaN;
-        }
-
-        const aMatch = trimmed.match(/^([+-]?\d*\.?\d+)\s*a?$/);
-        if (aMatch) {
-          const val = Number(aMatch[1]);
-          return Number.isFinite(val) && val >= 0 ? val : NaN;
-        }
-
-        return NaN;
-      }
-
-      function formatLimitBoth(amps) {
-        const ma = amps * 1000;
-        const maStr = ma >= 10 ? ma.toFixed(1) : ma.toFixed(2);
-        return `${maStr} mA / ${amps.toFixed(4)} A`;
-      }
-
-      function estimateMaxCurrentForVoltage(voltage, targetSourceId = null) {
-        const resistors = components.filter(c => c.type === "resistor" && Number.isFinite(c.value) && c.value > 0);
-        if (resistors.length === 0) return null;
-
-        try {
-          if (targetSourceId) {
-            const tempList = cloneComponents(components);
-            const src = tempList.find(c => c.id === targetSourceId);
-            if (src) src.value = voltage;
-            const solved = solveCircuitCore(tempList);
-            if (solved && !solved.error) {
-              const idx = solved.sources.findIndex(s => s.id === targetSourceId);
-              if (idx !== -1) return Math.abs(-solved.x[solved.N + idx]);
-            }
-          }
-        } catch (_) {}
-
-        const totalConductance = resistors.reduce((acc, r) => acc + 1 / r.value, 0);
-        return Math.abs(voltage) * totalConductance;
-      }
-
-      function pushHistory() {
-        history.push(cloneComponents(components));
-        if (history.length > 50) history.shift();
-        syncActionButtons();
-      }
-
-      function syncActionButtons() {
-        document.getElementById("undoBtn").disabled = history.length === 0;
-        document.getElementById("selectAllBtn").disabled = components.length === 0;
-        document.getElementById("shuffleBtn").disabled = components.length === 0;
-        const rotTarget = components.find(c => c.id === activeRotateId && c.type !== "ground");
-        document.getElementById("rotateBtn").disabled = !rotTarget;
-      }
-
-      function selectWholeCircuit() {
-        if (components.length === 0) return;
-        selectedIds = new Set(components.map(c => c.id));
-        const rotatable = components.find(c => c.type !== "ground");
-        activeRotateId = rotatable ? rotatable.id : null;
-        syncActionButtons();
-        draw();
-        showToast(`Selected all ${components.length} components`);
-      }
-
-      function shuffleComponentPositions() {
-        if (components.length === 0) return;
-        pushHistory();
-
-        components.forEach(c => {
-          const dx = c.p2.x - c.p1.x;
-          const dy = c.p2.y - c.p1.y;
-
-          if (c.type === "ground") {
-            const nx = 1 + Math.floor(Math.random() * Math.max(1, MAX_GRID_X - 2));
-            const ny = 1 + Math.floor(Math.random() * Math.max(1, MAX_GRID_Y - 2));
-            c.p1 = clampGrid({ x: nx, y: ny });
-            c.p2 = clampGrid({ x: nx, y: ny });
-            return;
-          }
-
-          const minX1 = Math.max(1, 1 - dx);
-          const maxX1 = Math.min(MAX_GRID_X - 1, MAX_GRID_X - 1 - dx);
-          const minY1 = Math.max(1, 1 - dy);
-          const maxY1 = Math.min(MAX_GRID_Y - 1, MAX_GRID_Y - 1 - dy);
-
-          const nx1 = minX1 <= maxX1
-            ? minX1 + Math.floor(Math.random() * (maxX1 - minX1 + 1))
-            : Math.max(1, Math.min(MAX_GRID_X - 1, Math.floor(Math.random() * MAX_GRID_X)));
-          const ny1 = minY1 <= maxY1
-            ? minY1 + Math.floor(Math.random() * (maxY1 - minY1 + 1))
-            : Math.max(1, Math.min(MAX_GRID_Y - 1, Math.floor(Math.random() * MAX_GRID_Y)));
-
-          c.p1 = clampGrid({ x: nx1, y: ny1 });
-          c.p2 = clampGrid({ x: nx1 + dx, y: ny1 + dy });
-        });
-
-        lastSolution = null;
-        draw();
-        showToast("Shuffled component positions (Ctrl+Z to undo)");
-      }
-
-      function undoLastChange() {
-        if (history.length === 0) return;
-        components = history.pop();
-        const validIds = new Set(components.map(c => c.id));
-        selectedIds = new Set(Array.from(selectedIds).filter(id => validIds.has(id)));
-        if (!validIds.has(activeRotateId)) {
-          const fallback = components.find(c => c.type !== "ground");
-          activeRotateId = fallback ? fallback.id : null;
-        }
-        lastSolution = null;
-        syncActionButtons();
-        draw();
-      }
-
-      function clampGrid(pt) {
-        return {
-          x: Math.max(0, Math.min(MAX_GRID_X, pt.x)),
-          y: Math.max(0, Math.min(MAX_GRID_Y, pt.y))
-        };
-      }
-
-      function rotateSelected90() {
-        const comp = components.find(c => c.id === activeRotateId && c.type !== "ground");
-        if (!comp) return;
-
-        pushHistory();
-        const cx = (comp.p1.x + comp.p2.x) / 2;
-        const cy = (comp.p1.y + comp.p2.y) / 2;
-
-        const rotPt = pt => {
-          const dx = pt.x - cx;
-          const dy = pt.y - cy;
-          return clampGrid({ x: Math.round(cx - dy), y: Math.round(cy + dx) });
-        };
-
-        const np1 = rotPt(comp.p1);
-        const np2 = rotPt(comp.p2);
-        if (np1.x === np2.x && np1.y === np2.y) {
-          comp.p2 = clampGrid({
-            x: comp.p1.x - (comp.p2.y - comp.p1.y),
-            y: comp.p1.y + (comp.p2.x - comp.p1.x)
-          });
-        } else {
-          comp.p1 = np1;
-          comp.p2 = np2;
-        }
-
-        lastSolution = null;
-        draw();
-      }
-
-      function newSchematic() {
-        const saved = archiveCurrentCircuit("Circuit");
-        if (components.length > 0) pushHistory();
-        components = [];
-        selectedIds.clear();
-        activeRotateId = null;
-        lastSolution = null;
-        syncActionButtons();
-        document.getElementById("outputContainer").innerHTML =
-          `<div class="output-card">New blank schematic ready. Place a DC source, ground, wires, and resistors, then click <strong>Run Nodal Analysis</strong>.</div>`;
-        draw();
-        showToast(saved ? "Saved previous circuit to History" : "Created new schematic");
-      }
-
-      function loadSeriesPreset() {
-        components = [
-          { id: "V1", type: "source", p1: { x: 4, y: 3 }, p2: { x: 4, y: 7 }, value: 10, maxCurrent: 0 },
-          { id: "W1", type: "wire", p1: { x: 4, y: 3 }, p2: { x: 7, y: 3 } },
-          { id: "SW1", type: "switch", p1: { x: 7, y: 3 }, p2: { x: 9, y: 3 }, closed: true },
-          { id: "R1", type: "resistor", p1: { x: 9, y: 3 }, p2: { x: 13, y: 3 }, value: 100 },
-          { id: "R2", type: "resistor", p1: { x: 13, y: 3 }, p2: { x: 13, y: 7 }, value: 200 },
-          { id: "W2", type: "wire", p1: { x: 13, y: 7 }, p2: { x: 4, y: 7 } },
-          { id: "GND", type: "ground", p1: { x: 4, y: 7 }, p2: { x: 4, y: 7 } }
-        ];
-        history = [];
-        selectedIds = new Set(["V1"]);
-        activeRotateId = "V1";
-        lastSolution = null;
-        syncActionButtons();
-        draw();
-      }
-
-      document.querySelectorAll(".tool-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".tool-btn").forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          currentTool = btn.dataset.tool;
-        });
-      });
-
-      document.getElementById("newBtn").addEventListener("click", newSchematic);
-      document.getElementById("historyBtn").addEventListener("click", openHistoryModal);
-      document.getElementById("closeHistoryBtn").addEventListener("click", closeHistoryModal);
-      document.getElementById("historyModal").addEventListener("click", e => {
-        if (e.target.id === "historyModal") closeHistoryModal();
-      });
-
-      document.getElementById("snapshotNowBtn").addEventListener("click", () => {
-        if (!archiveCurrentCircuit("Snapshot")) {
-          showToast("Grid is empty");
-          return;
-        }
-        renderHistoryModal();
-        showToast("Saved snapshot to History");
-      });
-
-      document.getElementById("clearHistoryBtn").addEventListener("click", () => {
-        if (circuitHistory.length === 0) return;
-        circuitHistory = [];
-        saveCircuitHistoryToStorage();
-        renderHistoryModal();
-        showToast("History cleared");
-      });
-
-      document.getElementById("historyList").addEventListener("click", e => {
-        const btn = e.target.closest("button");
-        if (!btn) return;
-        const id = btn.dataset.id;
-        const idx = circuitHistory.findIndex(item => item.id === id);
-        if (idx === -1) return;
-
-        if (btn.classList.contains("hist-load")) {
-          if (components.length > 0) pushHistory();
-          components = cloneComponents(circuitHistory[idx].components);
-          selectedIds.clear();
-          activeRotateId = components.find(c => c.type !== "ground")?.id || null;
-          lastSolution = null;
-          syncActionButtons();
-          draw();
-          closeHistoryModal();
-          showToast(`Loaded "${circuitHistory[idx].name}"`);
-        } else if (btn.classList.contains("hist-rename")) {
-          const nextName = prompt("Enter circuit name:", circuitHistory[idx].name);
-          if (nextName && nextName.trim()) {
-            circuitHistory[idx].name = nextName.trim();
-            saveCircuitHistoryToStorage();
-            renderHistoryModal();
-          }
-        } else if (btn.classList.contains("hist-delete")) {
-          circuitHistory.splice(idx, 1);
-          saveCircuitHistoryToStorage();
-          renderHistoryModal();
-        }
-      });
-
-      document.getElementById("saveBtn").addEventListener("click", saveSchematicFile);
-      document.getElementById("copyBtn").addEventListener("click", copySchematicJson);
-      document.getElementById("selectAllBtn").addEventListener("click", selectWholeCircuit);
-      document.getElementById("shuffleBtn").addEventListener("click", shuffleComponentPositions);
-      document.getElementById("undoBtn").addEventListener("click", undoLastChange);
-      document.getElementById("rotateBtn").addEventListener("click", rotateSelected90);
-
-      document.getElementById("presetBtn").addEventListener("click", () => {
-        loadSeriesPreset();
-        runSimulation();
-      });
-
-      document.getElementById("clearBtn").addEventListener("click", () => {
-        if (components.length === 0) return;
-        archiveCurrentCircuit("Before Clear");
-        pushHistory();
-        components = [];
-        selectedIds.clear();
-        activeRotateId = null;
-        lastSolution = null;
-        syncActionButtons();
-        document.getElementById("outputContainer").innerHTML =
-          `<div class="output-card">Grid cleared (saved to History).</div>`;
-        draw();
-      });
-
-      document.getElementById("runBtn").addEventListener("click", runSimulation);
-
-      document.addEventListener("keydown", e => {
-        if (e.key === "Escape") {
-          closeHistoryModal();
-          return;
-        }
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && document.activeElement.tagName !== "INPUT") {
-          e.preventDefault();
-          selectWholeCircuit();
-        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
-          e.preventDefault();
-          undoLastChange();
-        } else if (e.key.toLowerCase() === "r" && document.activeElement.tagName !== "INPUT") {
-          rotateSelected90();
-        }
-      });
-
-      function toGrid(px, py) {
-        return clampGrid({ x: Math.round(px / GRID_SIZE), y: Math.round(py / GRID_SIZE) });
-      }
-
-      function getMousePos(evt) {
-        const rect = canvas.getBoundingClientRect();
-        return { x: evt.clientX - rect.left, y: evt.clientY - rect.top };
-      }
-
-      function distToSegment(p, a, b) {
-        const l2 = (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
-        if (l2 === 0) return Math.hypot(p.x - a.x, p.y - a.y);
-        let t = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / l2;
-        t = Math.max(0, Math.min(1, t));
-        return Math.hypot(p.x - (a.x + t * (b.x - a.x)), p.y - (a.y + t * (b.y - a.y)));
-      }
-
-      function findComponentAt(px, py) {
-        for (let i = components.length - 1; i >= 0; i--) {
-          const c = components[i];
-          const a = { x: c.p1.x * GRID_SIZE, y: c.p1.y * GRID_SIZE };
-          const b = { x: c.p2.x * GRID_SIZE, y: c.p2.y * GRID_SIZE };
-          if (distToSegment({ x: px, y: py }, a, b) < 12) return c;
-        }
-        return null;
-      }
-
-      function nextId(prefix) {
-        let count = 1;
-        while (components.some(c => c.id === `${prefix}${count}`)) count++;
-        return `${prefix}${count}`;
-      }
-
-      canvas.addEventListener("mousemove", e => {
-        const pos = getMousePos(e);
-        hoverGrid = toGrid(pos.x, pos.y);
-
-        if (isShuffleDragging && shuffleTargetId && hoverGrid) {
-          const comp = components.find(c => c.id === shuffleTargetId);
-          if (comp) {
-            if (!moveSnapshotPushed) {
-              pushHistory();
-              moveSnapshotPushed = true;
-            }
-            const dx = comp.p2.x - comp.p1.x;
-            const dy = comp.p2.y - comp.p1.y;
-            const nx1 = Math.max(0, Math.min(MAX_GRID_X - Math.max(0, dx), hoverGrid.x));
-            const ny1 = Math.max(0, Math.min(MAX_GRID_Y - Math.max(0, dy), hoverGrid.y));
-            comp.p1 = { x: nx1, y: ny1 };
-            comp.p2 = clampGrid({ x: nx1 + dx, y: ny1 + dy });
-            lastSolution = null;
-          }
-        } else if (isMovingGroup && moveLastGrid && selectedIds.size > 0) {
-          const dx = hoverGrid.x - moveLastGrid.x;
-          const dy = hoverGrid.y - moveLastGrid.y;
-          if (dx !== 0 || dy !== 0) {
-            if (!moveSnapshotPushed) {
-              pushHistory();
-              moveSnapshotPushed = true;
-            }
-            components.forEach(c => {
-              if (!selectedIds.has(c.id)) return;
-              c.p1 = clampGrid({ x: c.p1.x + dx, y: c.p1.y + dy });
-              c.p2 = clampGrid({ x: c.p2.x + dx, y: c.p2.y + dy });
-            });
-            moveLastGrid = hoverGrid;
-            lastSolution = null;
-          }
-        }
-        draw();
-      });
-
-      canvas.addEventListener("mousedown", e => {
-        const pos = getMousePos(e);
-        const gridPt = toGrid(pos.x, pos.y);
-
-        if (currentTool === "shuffleDrag") {
-          const target = findComponentAt(pos.x, pos.y);
-          if (target) {
-            shuffleTargetId = target.id;
-            selectedIds = new Set([target.id]);
-            if (target.type !== "ground") activeRotateId = target.id;
-            isShuffleDragging = true;
-            moveSnapshotPushed = false;
-            syncActionButtons();
-            draw();
-          }
-          return;
-        }
-
-        if (currentTool === "select") {
-          const target = findComponentAt(pos.x, pos.y);
-          if (target) {
-            if (!selectedIds.has(target.id)) selectedIds = new Set([target.id]);
-            if (target.type !== "ground") activeRotateId = target.id;
-            isMovingGroup = true;
-            moveLastGrid = gridPt;
-            moveSnapshotPushed = false;
-          } else {
-            selectedIds.clear();
-            activeRotateId = null;
-          }
-          syncActionButtons();
-          draw();
-          return;
-        }
-
-        if (currentTool === "delete") {
-          const target = findComponentAt(pos.x, pos.y);
-          if (target) {
-            pushHistory();
-            if (selectedIds.has(target.id) && selectedIds.size > 1) {
-              components = components.filter(c => !selectedIds.has(c.id));
-              selectedIds.clear();
-              activeRotateId = null;
-            } else {
-              components = components.filter(c => c !== target);
-              selectedIds.delete(target.id);
-              if (activeRotateId === target.id) activeRotateId = null;
-            }
-            lastSolution = null;
-            syncActionButtons();
-            draw();
-          }
-          return;
-        }
-
-        if (currentTool === "ground") {
-          pushHistory();
-          const gnd = { id: nextId("GND"), type: "ground", p1: gridPt, p2: gridPt };
-          components.push(gnd);
-          selectedIds = new Set([gnd.id]);
-          lastSolution = null;
-          syncActionButtons();
-          draw();
-          return;
-        }
-
-        isDragging = true;
-        dragStart = gridPt;
-      });
-
-      canvas.addEventListener("mouseup", e => {
-        if (isShuffleDragging) {
-          isShuffleDragging = false;
-          shuffleTargetId = null;
-          moveSnapshotPushed = false;
-          draw();
-          showToast("Shuffled item position");
-          return;
-        }
-
-        if (isMovingGroup) {
-          isMovingGroup = false;
-          moveLastGrid = null;
-          moveSnapshotPushed = false;
-          draw();
-          return;
-        }
-
-        if (!isDragging || !dragStart) return;
-        isDragging = false;
-        const pos = getMousePos(e);
-        const dragEnd = toGrid(pos.x, pos.y);
-
-        if (dragStart.x === dragEnd.x && dragStart.y === dragEnd.y) {
-          dragStart = null;
-          draw();
-          return;
-        }
-
-        let added = null;
-        if (currentTool === "wire") {
-          added = { id: nextId("W"), type: "wire", p1: dragStart, p2: dragEnd };
-        } else if (currentTool === "resistor") {
-          const raw = prompt("Enter Resistance in Ohms (Ω) [e.g. 1000 for 1kΩ]:", "1000");
-          const val = Number(raw);
-          if (raw !== null && Number.isFinite(val) && val > 0) {
-            added = { id: nextId("R"), type: "resistor", p1: dragStart, p2: dragEnd, value: val };
-          }
-        } else if (currentTool === "source") {
-          const rawV = prompt("Enter DC Voltage (V) [First click = +, Second click = -]:", "12");
-          const val = Number(rawV);
-          if (rawV !== null && Number.isFinite(val)) {
-            const est = estimateMaxCurrentForVoltage(val, null);
-            const hint = est !== null ? `Est. max current for ${val}V: ~${formatLimitBoth(est)}. ` : "";
-            const defaultStr = est !== null ? `${(est * 1000).toFixed(2)}mA` : "0";
-            const rawI = prompt(`${hint}Enter Max Current Limit in mA or A (0 = unlimited):`, defaultStr);
-            const maxI = parseCurrentInputToAmps(rawI);
-            const safeMaxI = maxI !== null && Number.isFinite(maxI) && maxI >= 0 ? maxI : 0;
-            added = { id: nextId("V"), type: "source", p1: dragStart, p2: dragEnd, value: val, maxCurrent: safeMaxI };
-          }
-        } else if (currentTool === "switch") {
-          added = { id: nextId("SW"), type: "switch", p1: dragStart, p2: dragEnd, closed: true };
-        }
-
-        if (added) {
-          pushHistory();
-          components.push(added);
-          selectedIds = new Set([added.id]);
-          if (added.type !== "ground") activeRotateId = added.id;
-          lastSolution = null;
-          syncActionButtons();
-        }
-
-        dragStart = null;
-        draw();
-      });
-
-      canvas.addEventListener("dblclick", e => {
-        const pos = getMousePos(e);
-        const target = findComponentAt(pos.x, pos.y);
-        if (!target) return;
-
-        if (target.type === "switch") {
-          pushHistory();
-          target.closed = !target.closed;
-          lastSolution = null;
-          draw();
-        } else if (target.type === "resistor") {
-          const raw = prompt(`Update resistance for ${target.id} (Ω):`, target.value);
-          const val = Number(raw);
-          if (raw !== null && Number.isFinite(val) && val > 0) {
-            pushHistory();
-            target.value = val;
-            lastSolution = null;
-            draw();
-          }
-        } else if (target.type === "source") {
-          const rawV = prompt(`Update DC voltage for ${target.id} (V):`, target.value);
-          const val = Number(rawV);
-          if (rawV === null || !Number.isFinite(val)) return;
-
-          const est = estimateMaxCurrentForVoltage(val, target.id);
-          const currentLimit = target.maxCurrent ?? 0;
-          const hint = est !== null ? `Max current at ${val}V: ${formatLimitBoth(est)}.\n` : "";
-          const defaultLimitStr = est !== null
-            ? `${(est * 1000).toFixed(2)}mA`
-            : (currentLimit > 0 ? `${(currentLimit * 1000).toFixed(2)}mA` : "0");
-
-          const rawI = prompt(`${hint}Update max current limit for ${target.id} in mA or A (0 = unlimited):`, defaultLimitStr);
-          const maxI = parseCurrentInputToAmps(rawI);
-          if (maxI === null || !Number.isFinite(maxI) || maxI < 0) return;
-
-          pushHistory();
-          target.value = val;
-          target.maxCurrent = maxI;
-          lastSolution = null;
-          draw();
-          if (est !== null) showToast(`${target.id}: ${val}V -> max current ~${formatLimitBoth(est)}`);
-        }
-      });
-
-      function formatCurrent(amps) {
-        const ma = amps * 1000;
-        return `${ma.toFixed(3)} mA (${amps.toFixed(4)} A)`;
-      }
-
-      function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        ctx.fillStyle = "#334155";
-        for (let x = GRID_SIZE; x < canvas.width; x += GRID_SIZE) {
-          for (let y = GRID_SIZE; y < canvas.height; y += GRID_SIZE) {
-            ctx.beginPath();
-            ctx.arc(x, y, 2, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-
-        components.forEach(c => drawComponent(c, selectedIds.has(c.id)));
-
-        if (isDragging && dragStart && hoverGrid) {
-          ctx.save();
-          ctx.strokeStyle = "#38bdf8";
-          ctx.setLineDash([5, 5]);
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(dragStart.x * GRID_SIZE, dragStart.y * GRID_SIZE);
-          ctx.lineTo(hoverGrid.x * GRID_SIZE, hoverGrid.y * GRID_SIZE);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        if (hoverGrid) {
-          ctx.strokeStyle = currentTool === "shuffleDrag" ? "rgba(245, 158, 11, 0.85)" : "rgba(56, 189, 248, 0.7)";
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.arc(hoverGrid.x * GRID_SIZE, hoverGrid.y * GRID_SIZE, 5, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-
-        if (lastSolution && lastSolution.pointToNodeLabel) {
-          const drawnLabels = new Set();
-          for (const [ptKey, label] of Object.entries(lastSolution.pointToNodeLabel)) {
-            if (drawnLabels.has(label)) continue;
-            drawnLabels.add(label);
-            const [gx, gy] = ptKey.split(",").map(Number);
-            ctx.fillStyle = label === "N0 (GND)" ? "#22c55e" : "#f59e0b";
-            ctx.font = "bold 11px sans-serif";
-            ctx.fillText(label, gx * GRID_SIZE + 6, gy * GRID_SIZE - 8);
-          }
-        }
-
-        if (lastSolution && lastSolution.errorPoints) {
-          lastSolution.errorPoints.forEach(pt => {
-            ctx.strokeStyle = "#ef4444";
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.arc(pt.x * GRID_SIZE, pt.y * GRID_SIZE, 10, 0, Math.PI * 2);
-            ctx.stroke();
-          });
-        }
-      }
-
-      function drawComponent(c, isSelected) {
-        const x1 = c.p1.x * GRID_SIZE;
-        const y1 = c.p1.y * GRID_SIZE;
-        const x2 = c.p2.x * GRID_SIZE;
-        const y2 = c.p2.y * GRID_SIZE;
-
-        ctx.save();
-        ctx.lineWidth = isSelected ? 3.5 : 2.5;
-
-        if (isSelected && c.type !== "ground") {
-          ctx.strokeStyle = "rgba(250, 204, 21, 0.35)";
-          ctx.lineWidth = 10;
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
-          ctx.lineWidth = 3.5;
-        }
-
-        ctx.fillStyle = isSelected ? "#fde047" : "#38bdf8";
-        ctx.beginPath();
-        ctx.arc(x1, y1, 3.5, 0, Math.PI * 2);
-        ctx.arc(x2, y2, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (c.type === "ground") {
-          if (isSelected) {
-            ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
-            ctx.beginPath();
-            ctx.arc(x1, y1 + 10, 14, 0, Math.PI * 2);
-            ctx.stroke();
-          }
-          ctx.strokeStyle = "#22c55e";
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x1, y1 + 12);
-          ctx.moveTo(x1 - 12, y1 + 12);
-          ctx.lineTo(x1 + 12, y1 + 12);
-          ctx.moveTo(x1 - 8, y1 + 17);
-          ctx.lineTo(x1 + 8, y1 + 17);
-          ctx.moveTo(x1 - 4, y1 + 22);
-          ctx.lineTo(x1 + 4, y1 + 22);
-          ctx.stroke();
-          ctx.restore();
-          return;
-        }
-
-        if (c.type === "wire") {
-          ctx.strokeStyle = isSelected ? "#fde047" : "#94a3b8";
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
-          ctx.restore();
-          return;
-        }
-
-        const dx = x2 - x1;
-        const dy = y2 - y1;
-        const len = Math.hypot(dx, dy);
-        const angle = Math.atan2(dy, dx);
-
-        ctx.translate(x1, y1);
-        ctx.rotate(angle);
-
-        if (c.type === "resistor") {
-          ctx.strokeStyle = "#f59e0b";
-          const bodyLen = Math.min(44, len * 0.6);
-          const lead = (len - bodyLen) / 2;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(lead, 0);
-          const steps = 6;
-          const stepW = bodyLen / steps;
-          for (let i = 0; i < steps; i++) {
-            ctx.lineTo(lead + (i + 0.5) * stepW, i % 2 === 0 ? -7 : 7);
-          }
-          ctx.lineTo(lead + bodyLen, 0);
-          ctx.lineTo(len, 0);
-          ctx.stroke();
-
-          ctx.fillStyle = "#f1f5f9";
-          ctx.font = "12px sans-serif";
-          ctx.fillText(`${c.id}: ${c.value}Ω`, len / 2 - 24, -12);
-        } else if (c.type === "source") {
-          ctx.strokeStyle = "#38bdf8";
-          const mid = len / 2;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(mid - 8, 0);
-          ctx.moveTo(mid - 8, -12);
-          ctx.lineTo(mid - 8, 12);
-          ctx.moveTo(mid + 8, -6);
-          ctx.lineTo(mid + 8, 6);
-          ctx.moveTo(mid + 8, 0);
-          ctx.lineTo(len, 0);
-          ctx.stroke();
-
-          ctx.fillStyle = "#38bdf8";
-          ctx.font = "bold 12px sans-serif";
-          ctx.fillText("+", mid - 18, -14);
-          ctx.fillText("-", mid + 11, -14);
-          ctx.fillStyle = "#f1f5f9";
-          ctx.font = "12px sans-serif";
-          const limitLabel = c.maxCurrent > 0 ? ` / ${(c.maxCurrent * 1000).toFixed(1)}mA max` : "";
-          ctx.fillText(`${c.id}: ${c.value}V${limitLabel}`, mid - 38, 22);
-        } else if (c.type === "switch") {
-          ctx.strokeStyle = c.closed ? "#22c55e" : "#ef4444";
-          const mid = len / 2;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(mid - 12, 0);
-          if (c.closed) ctx.lineTo(mid + 12, 0);
-          else ctx.lineTo(mid + 10, -12);
-          ctx.moveTo(mid + 12, 0);
-          ctx.lineTo(len, 0);
-          ctx.stroke();
-
-          ctx.fillStyle = "#cbd5e1";
-          ctx.font = "11px sans-serif";
-          ctx.fillText(`${c.id} (${c.closed ? "Closed" : "Open"})`, mid - 26, -15);
-        }
-
-        ctx.restore();
-      }
-
-      function showError(title, message, errorPoints = []) {
-        lastSolution = { errorPoints };
-        draw();
-        document.getElementById("outputContainer").innerHTML = `
-          <div class="error-card">
-            <strong class="title">&#9888; ${title}</strong>
-            <div>${message}</div>
-          </div>
-        `;
-      }
-
-      function solveCircuitCore(list) {
-        if (list.length === 0) {
-          return { error: ["Empty Circuit", "Place a DC source, resistors, wires, and a ground reference on the grid first."] };
-        }
-
-        const grounds = list.filter(c => c.type === "ground");
-        if (grounds.length === 0) {
-          return { error: ["Missing Ground Reference", "Every circuit needs at least one <strong>Ground (0 V)</strong> reference node."] };
-        }
-
-        const parent = {};
-        const key = pt => `${pt.x},${pt.y}`;
-        const parseKey = k => {
-          const [x, y] = k.split(",").map(Number);
-          return { x, y };
-        };
-        const find = k => {
-          if (!(k in parent)) parent[k] = k;
-          if (parent[k] !== k) parent[k] = find(parent[k]);
-          return parent[k];
-        };
-        const union = (a, b) => {
-          const ra = find(a);
-          const rb = find(b);
-          if (ra !== rb) parent[ra] = rb;
-        };
-
-        list.forEach(c => {
-          find(key(c.p1));
-          find(key(c.p2));
-          if (c.type === "wire" || (c.type === "switch" && c.closed)) {
-            union(key(c.p1), key(c.p2));
-          }
-        });
-
-        const groundRoot = find(key(grounds[0].p1));
-        grounds.forEach(g => union(groundRoot, key(g.p1)));
-        const refRoot = find(groundRoot);
-
-        const resistors = list.filter(c => c.type === "resistor");
-        const sources = list.filter(c => c.type === "source");
-
-        if (sources.length === 0) {
-          return { error: ["Missing DC Voltage Source", "Add at least one <strong>DC Source</strong>."] };
-        }
-
-        for (const vSrc of sources) {
-          if (find(key(vSrc.p1)) === find(key(vSrc.p2))) {
-            return {
-              error: [
-                `Shorted Voltage Source (${vSrc.id})`,
-                `Both terminals of <strong>${vSrc.id} (${vSrc.value} V)</strong> are shorted together.`,
-                [vSrc.p1, vSrc.p2]
-              ]
-            };
-          }
-        }
-
-        for (let i = 0; i < sources.length; i++) {
-          for (let j = i + 1; j < sources.length; j++) {
-            const s1 = sources[i], s2 = sources[j];
-            const a1 = find(key(s1.p1)), b1 = find(key(s1.p2));
-            const a2 = find(key(s2.p1)), b2 = find(key(s2.p2));
-            const samePolarity = a1 === a2 && b1 === b2 && s1.value !== s2.value;
-            const oppPolarity = a1 === b2 && b1 === a2 && s1.value !== -s2.value;
-            if (samePolarity || oppPolarity) {
-              return {
-                error: [
-                  `Conflicting Parallel Voltage Sources (${s1.id} & ${s2.id})`,
-                  `Ideal voltage sources <strong>${s1.id}</strong> and <strong>${s2.id}</strong> are wired in parallel with unequal voltages.`
-                ]
-              };
-            }
-          }
-        }
-
-        for (const r of resistors) {
-          if (!Number.isFinite(r.value) || r.value <= 0) {
-            return { error: [`Invalid Resistor (${r.id})`, `Resistor <strong>${r.id}</strong> must be greater than 0 Ω.`] };
-          }
-          if (find(key(r.p1)) === find(key(r.p2))) {
-            return {
-              error: [`Shorted Resistor (${r.id})`, `Both ends of <strong>${r.id}</strong> connect to the same node.`, [r.p1, r.p2]]
-            };
-          }
-        }
-
-        const nodeDegree = {};
-        const adj = {};
-        const nodeSamplePt = {};
-
-        Object.keys(parent).forEach(k => {
-          const r = find(k);
-          if (!(r in nodeDegree)) {
-            nodeDegree[r] = 0;
-            adj[r] = new Set();
-            nodeSamplePt[r] = parseKey(k);
-          }
-        });
-
-        [...resistors, ...sources].forEach(comp => {
-          const r1 = find(key(comp.p1));
-          const r2 = find(key(comp.p2));
-          nodeDegree[r1] += 1;
-          nodeDegree[r2] += 1;
-          adj[r1].add(r2);
-          adj[r2].add(r1);
-        });
-
-        for (const [root, degree] of Object.entries(nodeDegree)) {
-          if (root === refRoot) continue;
-          const pt = nodeSamplePt[root];
-          if (degree <= 1) {
-            return {
-              error: [
-                "Floating Node (Open Circuit)",
-                `Node at grid <strong>(${pt.x}, ${pt.y})</strong> has ${degree === 0 ? "no active branches" : "only one connected component"}.`,
-                [pt]
-              ]
-            };
-          }
-        }
-
-        const visited = new Set([refRoot]);
-        const queue = [refRoot];
-        while (queue.length > 0) {
-          const curr = queue.shift();
-          for (const neighbor of adj[curr]) {
-            if (!visited.has(neighbor)) {
-              visited.add(neighbor);
-              queue.push(neighbor);
-            }
-          }
-        }
-
-        for (const root of Object.keys(nodeDegree)) {
-          if (!visited.has(root)) {
-            const pt = nodeSamplePt[root];
-            return {
-              error: [
-                "Floating Sub-Circuit (No Path to Ground)",
-                `Section around grid <strong>(${pt.x}, ${pt.y})</strong> has no path to Ground (0 V).`,
-                [pt]
-              ]
-            };
-          }
-        }
-
-        const rootToIndex = { [refRoot]: 0 };
-        let nodeCount = 0;
-        Object.keys(parent).forEach(k => {
-          const r = find(k);
-          if (!(r in rootToIndex)) {
-            nodeCount++;
-            rootToIndex[r] = nodeCount;
-          }
-        });
-
-        const N = nodeCount;
-        const M = sources.length;
-        const size = N + M;
-        const A = Array.from({ length: size }, () => Array(size).fill(0));
-        const z = Array(size).fill(0);
-
-        resistors.forEach(r => {
-          const n1 = rootToIndex[find(key(r.p1))];
-          const n2 = rootToIndex[find(key(r.p2))];
-          const g = 1 / r.value;
-          if (n1 > 0) A[n1 - 1][n1 - 1] += g;
-          if (n2 > 0) A[n2 - 1][n2 - 1] += g;
-          if (n1 > 0 && n2 > 0) {
-            A[n1 - 1][n2 - 1] -= g;
-            A[n2 - 1][n1 - 1] -= g;
-          }
-        });
-
-        sources.forEach((vSrc, idx) => {
-          const nPlus = rootToIndex[find(key(vSrc.p1))];
-          const nMinus = rootToIndex[find(key(vSrc.p2))];
-          const row = N + idx;
-          if (nPlus > 0) {
-            A[nPlus - 1][row] += 1;
-            A[row][nPlus - 1] += 1;
-          }
-          if (nMinus > 0) {
-            A[nMinus - 1][row] -= 1;
-            A[row][nMinus - 1] -= 1;
-          }
-          z[row] = vSrc.value;
-        });
-
-        const x = gaussianElimination(A, z);
-        if (!x || x.some(v => !Number.isFinite(v))) {
-          return { error: ["Unsolvable Circuit Topology", "The MNA matrix is singular."] };
-        }
-
-        return { N, M, x, parent, find, key, rootToIndex, resistors, sources };
-      }
-
-      function runSimulation() {
-        const output = document.getElementById("outputContainer");
-        const solved = solveCircuitCore(components);
-        if (solved.error) {
-          showError(...solved.error);
-          return;
-        }
-
-        const { N, x, parent, find, key, rootToIndex, resistors, sources } = solved;
-        const nodeVoltages = [0, ...x.slice(0, N)];
-        const pointToNodeLabel = {};
-        Object.keys(parent).forEach(k => {
-          const idx = rootToIndex[find(k)];
-          pointToNodeLabel[k] = idx === 0 ? "N0 (GND)" : `N${idx}`;
-        });
-        lastSolution = { pointToNodeLabel };
-        draw();
-
-        const warnings = [];
-        sources.forEach((vSrc, idx) => {
-          const iDelivered = -x[N + idx];
-          if (vSrc.maxCurrent > 0 && Math.abs(iDelivered) > vSrc.maxCurrent) {
-            warnings.push(
-              `${vSrc.id}: drawing ${formatCurrent(Math.abs(iDelivered))} &gt; limit ${formatLimitBoth(vSrc.maxCurrent)}`
-            );
-          }
-        });
-
-        let html = "";
-        if (warnings.length > 0) {
-          html += `<div class="warn-card"><strong class="title">&#9888; Source Current Limit Exceeded</strong>${warnings.join("<br>")}</div>`;
-        }
-
-        html += `<div class="output-card"><h3>Node Voltages</h3>`;
-        for (let i = 0; i <= N; i++) {
-          const label = i === 0 ? "Node 0 (Ground)" : `Node ${i}`;
-          html += `<div class="row-item"><span>${label}</span><strong>${nodeVoltages[i].toFixed(4)} V</strong></div>`;
-        }
-        html += `</div>`;
-
-        html += `<div class="output-card"><h3>Branch Currents (mA &amp; A)</h3>`;
-        sources.forEach((vSrc, idx) => {
-          const iDelivered = -x[N + idx];
-          const limitTag = vSrc.maxCurrent > 0 ? ` [max ${formatLimitBoth(vSrc.maxCurrent)}]` : "";
-          html += `<div class="row-item"><span>${vSrc.id} (${vSrc.value}V${limitTag})</span><strong class="current-val">${formatCurrent(iDelivered)}</strong></div>`;
-        });
-
-        resistors.forEach(r => {
-          const n1 = rootToIndex[find(key(r.p1))];
-          const n2 = rootToIndex[find(key(r.p2))];
-          const current = (nodeVoltages[n1] - nodeVoltages[n2]) / r.value;
-          html += `<div class="row-item"><span>${r.id} (N${n1} &rarr; N${n2})</span><strong class="current-val">${formatCurrent(current)}</strong></div>`;
-        });
-
-        components.filter(c => c.type === "switch").forEach(sw => {
-          const state = sw.closed ? "Closed (0 V drop)" : "Open (0.000 mA / 0.0000 A)";
-          html += `<div class="row-item"><span>${sw.id}</span><span>${state}</span></div>`;
-        });
-
-        html += `</div>`;
-        output.innerHTML = html;
-      }
-
-      function gaussianElimination(A, b) {
-        const n = b.length;
-        const M = A.map((row, i) => [...row, b[i]]);
-
-        for (let col = 0; col < n; col++) {
-          let maxRow = col;
-          for (let row = col + 1; row < n; row++) {
-            if (Math.abs(M[row][col]) > Math.abs(M[maxRow][col])) maxRow = row;
-          }
-          if (Math.abs(M[maxRow][col]) < 1e-12) return null;
-          [M[col], M[maxRow]] = [M[maxRow], M[col]];
-
-          for (let row = col + 1; row < n; row++) {
-            const factor = M[row][col] / M[col][col];
-            for (let j = col; j <= n; j++) M[row][j] -= factor * M[col][j];
-          }
-        }
-
-        const x = Array(n).fill(0);
-        for (let i = n - 1; i >= 0; i--) {
-          let sum = M[i][n];
-          for (let j = i + 1; j < n; j++) sum -= M[i][j] * x[j];
-          x[i] = sum / M[i][i];
-        }
-        return x;
-      }
-
-      try {
-        updateHistoryButtonLabel();
-        loadSeriesPreset();
-      } catch (err) {
-        const out = document.getElementById("outputContainer");
-        if (out) {
-          out.innerHTML = `<div class="error-card"><strong class="title">Init Error</strong><div>${escapeHtml(err && err.message ? err.message : String(err))}</div></div>`;
-        }
-      }
-    });
-  </script>
+<header>
+<h1>⚡ DC Circuit Simulator</h1>
+<select id="lib"><option value="">Circuit library…</option><option value="series">Series + switch (6 mA)</option><option value="sp">Series-parallel</option><option value="two">Two sources</option><option value="bridge">Bridge</option></select>
+<select id="hist"></select>
+<button id="rotate">Rotate</button><button id="undo">Undo</button>
+<button id="load">Load</button><button id="save">Save</button><button id="reload">Reload</button><button id="theme">Light/Dark</button><button id="del">Delete</button><button id="clear">Clear</button>
+<div id="actions"><button id="run">Run</button></div>
+<input type="file" id="file" accept=".json" hidden>
+</header>
+<main><div id="tools"></div><canvas id="cv" width="720" height="520"></canvas><div id="out"></div></main>
+
+<script>
+function solve(comps){
+  const key=p=>p.x+","+p.y, pts={};
+  comps.forEach(c=>{pts[key(c.p1)]=c.p1;pts[key(c.p2)]=c.p2});
+  // wires are split wherever another terminal touches them
+  const els=[];
+  comps.forEach(c=>{
+    if(c.type==="ground")return;
+    if(c.type!=="wire"){els.push({c,a:c.p1,b:c.p2});return}
+    const dx=c.p2.x-c.p1.x,dy=c.p2.y-c.p1.y,t=p=>(p.x-c.p1.x)*dx+(p.y-c.p1.y)*dy;
+    const on=Object.values(pts).filter(p=>(p.x-c.p1.x)*dy===(p.y-c.p1.y)*dx&&t(p)>=0&&t(p)<=dx*dx+dy*dy).sort((m,n)=>t(m)-t(n));
+    for(let i=1;i<on.length;i++)els.push({c,a:on[i-1],b:on[i]});
+  });
+  const gnd=comps.filter(c=>c.type==="ground");
+  if(!els.some(e=>e.c.type==="source"||e.c.type==="isource"))return{error:"Add a DC source or current source."};
+  if(!gnd.length)return{error:"No ground. Pick Ground and click a dot."};
+  const deg={};
+  els.forEach(e=>{if(e.c.type!=="voltmeter")[e.a,e.b].forEach(p=>deg[key(p)]=(deg[key(p)]||0)+1)});
+  for(const e of els)if(["resistor","source","isource","ammeter","switch"].includes(e.c.type)&&(deg[key(e.a)]<2||deg[key(e.b)]<2))
+    return{error:e.c.id+" has an unconnected end."};
+  const idx={};let n=0;
+  gnd.forEach(g=>idx[key(g.p1)]=-1);
+  Object.keys(pts).forEach(k=>{if(!(k in idx))idx[k]=n++});
+  const par={},find=k=>par[k]===undefined?k:(par[k]=find(par[k]));
+  gnd.forEach(g=>{const a=find(key(g.p1)),b=find(key(gnd[0].p1));if(a!==b)par[a]=b});
+  const zero=e=>e.c.type==="wire"||e.c.type==="ammeter"||(e.c.type==="switch"&&e.c.closed);
+  const branches=[];
+  for(const e of [...els.filter(zero),...els.filter(e=>e.c.type==="source")]){
+    const a=find(key(e.a)),b=find(key(e.b));
+    if(a===b){
+      if(e.c.type==="source")return{error:e.c.id+" is shorted or directly in parallel with another source."};
+      continue;
+    }
+    par[a]=b;branches.push(e);
+  }
+  const linked=p=>find(key(p));
+  els.filter(e=>e.c.type==="resistor").forEach(e=>{const a=linked(e.a),b=linked(e.b);if(a!==b)par[a]=b});
+  for(const e of els)if(e.c.type==="isource"&&linked(e.a)!==linked(e.b))return{error:e.c.id+" has no closed path for its current."};
+  const size=n+branches.length;
+  const M=Array.from({length:size},()=>Array(size+1).fill(0));
+  for(let i=0;i<n;i++)M[i][i]=1e-12;
+  const add=(r,c,v)=>{if(r>=0&&c>=0)M[r][c]+=v};
+  els.filter(e=>e.c.type==="resistor").forEach(e=>{
+    const a=idx[key(e.a)],b=idx[key(e.b)],g=1/e.c.value;
+    add(a,a,g);add(b,b,g);add(a,b,-g);add(b,a,-g);
+  });
+  els.filter(e=>e.c.type==="isource").forEach(e=>{
+    const a=idx[key(e.a)],b=idx[key(e.b)],I=e.c.value/1000;
+    if(a>=0)M[a][size]-=I;
+    if(b>=0)M[b][size]+=I;
+  });
+  branches.forEach((e,j)=>{
+    const a=idx[key(e.a)],b=idx[key(e.b)],r=n+j;
+    add(a,r,1);add(r,a,1);add(b,r,-1);add(r,b,-1);
+    M[r][size]=e.c.type==="source"?e.c.value:0;
+  });
+  for(let i=0;i<size;i++){
+    let m=i;for(let r=i+1;r<size;r++)if(Math.abs(M[r][i])>Math.abs(M[m][i]))m=r;
+    [M[i],M[m]]=[M[m],M[i]];
+    if(Math.abs(M[i][i])<1e-15)return{error:"Cannot solve. Check for a short circuit."};
+    for(let r=0;r<size;r++)if(r!==i&&M[r][i]){const f=M[r][i]/M[i][i];for(let c=i;c<=size;c++)M[r][c]-=f*M[i][c]}
+  }
+  const x=M.map((row,i)=>row[size]/row[i]);
+  const volt=p=>idx[key(p)]>=0?x[idx[key(p)]]:0, clean=v=>Math.abs(v)<1e-8?0:v;
+  els.forEach(e=>{
+    e.v=clean(volt(e.a)-volt(e.b));
+    const j=branches.indexOf(e);
+    e.i=clean(e.c.type==="isource"?e.c.value/1000:e.c.type==="resistor"?e.v/e.c.value:j>=0?x[n+j]:0);
+  });
+  return{els,volt,pts};
+}
+// a source that would exceed its max current holds that current and lets its voltage drop
+function solveLimited(comps){
+  const work=comps.map(c=>({...c})),limited=new Set();
+  let res=solve(work);
+  while(!res.error){
+    const e=res.els.find(e=>e.c.type==="source"&&e.c.max>0&&Math.abs(e.i)*1000>e.c.max+1e-6);
+    if(!e)break;
+    limited.add(e.c.id);
+    e.c.type="isource";e.c.value=Math.sign(e.i)*e.c.max;
+    res=solve(work);
+  }
+  if(!res.error)res.els.forEach(e=>e.c=comps.find(c=>c.id===e.c.id));
+  res.limited=limited;return res;
+}
+</script>
+
+<script>
+const $=id=>document.getElementById(id), cv=$("cv"), ctx=cv.getContext("2d"), G=40;
+let comps=[],undo=[],sel=null,tool="wire",start=null,hover=null,moved=false,sol={},last=0,phase=0,running=false;
+const copy=o=>JSON.parse(JSON.stringify(o));
+const push=()=>{undo.push(copy(comps));if(undo.length>60)undo.shift()};
+const nextId=p=>{let i=1;while(comps.some(c=>c.id===p+i))i++;return p+i};
+const make=(type,x1,y1,x2,y2,value)=>({id:nextId({wire:"W",source:"V",isource:"I",resistor:"R",switch:"SW",voltmeter:"VM",ammeter:"AM",ground:"GND"}[type]),type,p1:{x:x1,y:y1},p2:{x:x2,y:y2},value,closed:true});
+
+const names={wire:"Wire",source:"DC source",isource:"Current source",resistor:"Resistor",switch:"Switch",voltmeter:"Voltmeter",ammeter:"Ammeter",ground:"Ground",select:"Select / Move"};
+for(const t in names){
+  const b=document.createElement("button");b.textContent=names[t];b.className=t===tool?"on":"";
+  b.onclick=()=>{tool=t;[...$("tools").children].forEach(x=>x.className="");b.className="on"};
+  $("tools").appendChild(b);
+}
+$("tools").insertAdjacentHTML("beforeend","<span>Drag between dots. In Select mode, click a switch to flip it. Double-click to edit a value. DC source: first dot is +. Current source: current flows from first dot to second.</span>");
+
+function preset(name){
+  comps=[];
+  const add=(...a)=>comps.push(make(...a));
+  const W=(...a)=>add("wire",...a), R=(v,...a)=>add("resistor",...a,v), V=(v,...a)=>add("source",...a,v);
+  if(name==="series"){V(12,3,3,3,8);add("switch",3,3,6,3);R(1000,6,3,10,3);R(1000,10,3,10,8);W(10,8,3,8);add("ground",3,8,3,8)}
+  if(name==="sp"){V(12,3,3,3,8);R(1000,3,3,8,3);R(1000,8,3,8,8);W(8,3,12,3);R(1000,12,3,12,8);W(12,8,3,8);add("ground",3,8,3,8)}
+  if(name==="two"){V(10,2,3,2,8);R(1000,2,3,7,3);R(1000,7,3,12,3);V(15,12,3,12,8);R(1000,7,3,7,8);W(2,8,12,8);add("ground",7,8,7,8)}
+  if(name==="bridge"){V(12,2,2,2,10);W(2,2,13,2);R(1000,7,2,7,6);R(2000,7,6,7,10);R(2000,13,2,13,6);R(1000,13,6,13,10);R(1000,7,6,13,6);W(13,10,2,10);add("ground",2,10,2,10)}
+}
+function update(){sol=running?solveLimited(comps):{};report();draw()}
+
+const fmtI=a=>(a*1000).toFixed(2)+" mA";
+function nodeNames(){
+  const par={},key=p=>p.x+","+p.y,find=k=>par[k]===undefined?k:find(par[k]);
+  const join=(a,b)=>{a=find(a);b=find(b);if(a!==b)par[a]=b};
+  sol.els.filter(e=>e.c.type==="wire"||(e.c.type==="switch"&&e.c.closed)).forEach(e=>join(key(e.a),key(e.b)));
+  const gnd=comps.filter(c=>c.type==="ground");
+  gnd.forEach(g=>join(key(g.p1),key(gnd[0].p1)));
+  const name={[find(key(gnd[0].p1))]:"N0"},list=[{n:"N0",p:gnd[0].p1}];
+  Object.values(sol.pts).forEach(p=>{const k=find(key(p));if(!name[k]){name[k]="N"+list.length;list.push({n:name[k],p})}});
+  return{list,of:p=>name[find(key(p))]};
+}
+function report(){
+  if(!running){$("out").innerHTML="<p>Press Run to solve the circuit.</p>";return}
+  if(sol.error){$("out").innerHTML='<div class="err">'+sol.error+"</div>";return}
+  const nodes=sol.nodes=nodeNames();
+  const table=(head,rows)=>"<table><tr>"+head.map(t=>"<th>"+t+"</th>").join("")+"</tr>"+rows.map(r=>"<tr>"+r.map(t=>"<td>"+t+"</td>").join("")+"</tr>").join("")+"</table>";
+  const parts=sol.els.filter(e=>e.c.type!=="wire"&&e.c.type!=="voltmeter");
+  // list each current in its real direction
+  const branches=parts.filter(e=>!(e.c.type==="switch"&&e.c.closed)).map(e=>{const back=e.i<0,a=nodes.of(e.a),b=nodes.of(e.b);return[e.c.id,e.i?(back?b+" → "+a:a+" → "+b):"no current",fmtI(Math.abs(e.i))]});
+  const power=parts.map(e=>{const s=e.c.type==="source"||e.c.type==="isource",w=e.v*e.i*1000*(s?-1:1);return[e.c.id,Math.abs(e.v).toFixed(2)+" V",w.toFixed(2)+" mW"+(s?" out":"")]});
+  const sources=parts.filter(e=>e.c.type==="source").map(e=>[e.c.id,e.c.value+" V",e.c.max>0?e.c.max+" mA":"no limit",Math.abs(e.v).toFixed(2)+" V, "+fmtI(Math.abs(e.i)),sol.limited.has(e.c.id)?"Current limit reached":"OK"]);
+  const meters=sol.els.filter(e=>e.c.type==="voltmeter").map(e=>[e.c.id,e.v.toFixed(2)+" V"]);
+  $("out").innerHTML=table(["Node","Voltage"],nodes.list.map(n=>[n.n,sol.volt(n.p).toFixed(2)+" V"]))
+    +table(["Branch","Direction","Current"],branches)
+    +(sources.length?table(["Source","Set","Max current","Giving","Status"],sources):"")
+    +table(["Part","Voltage","Power"],power)
+    +(meters.length?table(["Voltmeter","Reading"],meters):"");
+}
+
+function line(a,b){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+function draw(){
+  const light=document.body.classList.contains("light"),ink=light?"#1b2140":"#eaf0ff",bg=light?"#fff":"#10172b";
+  ctx.fillStyle=bg;ctx.fillRect(0,0,720,520);
+  ctx.fillStyle="#64748b";
+  for(let x=G;x<720;x+=G)for(let y=G;y<520;y+=G)ctx.fillRect(x-1.5,y-1.5,3,3);
+  const px=p=>({x:p.x*G,y:p.y*G});
+  const colors={wire:"#94a3b8",source:"#38bdf8",isource:"#2dd4bf",resistor:"#f59e0b",switch:"#22c55e",voltmeter:"#a855f7",ammeter:"#ec4899",ground:"#22c55e"};
+  comps.forEach(c=>{
+    const a=px(c.p1),b=px(c.p2),len=Math.hypot(b.x-a.x,b.y-a.y),ang=Math.atan2(b.y-a.y,b.x-a.x),m=len/2;
+    ctx.save();ctx.lineWidth=c.id===sel?4:2.5;ctx.strokeStyle=c.id===sel?"#eab308":colors[c.type];ctx.translate(a.x,a.y);
+    const L=(x1,y1,x2,y2)=>line({x:x1,y:y1},{x:x2,y:y2});
+    if(c.type==="ground"){L(0,0,0,10);L(-11,10,11,10);L(-7,15,7,15);L(-3,20,3,20);ctx.restore();return}
+    ctx.rotate(ang);
+    if(c.type==="wire")L(0,0,len,0);
+    else{
+      const h=c.type==="source"?6:18;
+      L(0,0,m-h,0);L(m+h,0,len,0);
+      if(c.type==="resistor")ctx.strokeRect(m-18,-7,36,14);
+      if(c.type==="source"){L(m-6,-13,m-6,13);L(m+6,-7,m+6,7)}
+      if(c.type==="switch")L(m-18,0,m+(c.closed?18:12),c.closed?0:-16);
+      if(["voltmeter","ammeter","isource"].includes(c.type)){ctx.beginPath();ctx.arc(m,0,18,0,7);ctx.stroke()}
+      if(c.type==="isource"){L(m-11,0,m+11,0);L(m+11,0,m+4,-6);L(m+11,0,m+4,6)}
+    }
+    ctx.restore();
+  });
+  (sol.els||[]).forEach(e=>{
+    if(!e.i||e.c.type==="voltmeter")return;
+    ctx.save();ctx.strokeStyle="#facc15";ctx.lineWidth=6;ctx.lineCap="round";ctx.setLineDash([0,18]);
+    const speed=Math.min(160,12+Math.abs(e.i)*8000);
+    ctx.lineDashOffset=-Math.sign(e.i)*((phase*speed)%18);
+    line(px(e.a),px(e.b));ctx.restore();
+  });
+  ctx.fillStyle=ink;ctx.font="12px system-ui";ctx.textAlign="center";
+  comps.forEach(c=>{
+    if(c.type==="wire"||c.type==="ground")return;
+    const e=(sol.els||[]).find(e=>e.c===c);
+    let top=c.id,bottom="";
+    if(c.type==="resistor")top+=" "+c.value+" Ω";
+    if(c.type==="source")top+=" "+c.value+" V +"+(c.max>0?", max "+c.max+" mA":"");
+    if(c.type==="isource")top+=" "+c.value+" mA";
+    if(c.type==="switch")top+=c.closed?" closed":" open";
+    if(e)bottom=c.type==="voltmeter"?e.v.toFixed(2)+" V":c.type==="ammeter"?fmtI(e.i):Math.abs(e.v).toFixed(2)+" V, "+fmtI(Math.abs(e.i));
+    const x=(c.p1.x+c.p2.x)*G/2,y=(c.p1.y+c.p2.y)*G/2,vert=c.p1.x===c.p2.x;
+    ctx.textAlign=vert?"left":"center";
+    ctx.fillText(top,x+(vert?22:0),y-(vert?3:24));
+    ctx.fillText(bottom,x+(vert?22:0),y+(vert?13:32));
+  });
+  if(sol.nodes){ctx.fillStyle="#f59e0b";ctx.textAlign="left";sol.nodes.list.forEach(n=>ctx.fillText(n.n,n.p.x*G+5,n.p.y*G-6))}
+  if(start&&tool!=="select"&&hover){ctx.strokeStyle="#38bdf8";line(px(start),px(hover))}
+}
+
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*720/r.width/G,y:(e.clientY-r.top)*520/r.height/G}};
+const snap=p=>({x:Math.max(1,Math.min(17,Math.round(p.x))),y:Math.max(1,Math.min(12,Math.round(p.y)))});
+function hit(p){
+  return [...comps].reverse().find(c=>{
+    const dx=c.p2.x-c.p1.x,dy=c.p2.y-c.p1.y,l=dx*dx+dy*dy;
+    const t=l?Math.max(0,Math.min(1,((p.x-c.p1.x)*dx+(p.y-c.p1.y)*dy)/l)):0;
+    return Math.hypot(p.x-c.p1.x-t*dx,p.y-c.p1.y-t*dy)<0.35;
+  });
+}
+cv.onpointerdown=e=>{
+  cv.setPointerCapture(e.pointerId);
+  const p=pos(e),g=snap(p);
+  if(tool==="ground"){push();comps.push(make("ground",g.x,g.y,g.x,g.y));update();return}
+  if(tool==="select"){sel=hit(p)?.id||null;moved=false;start=sel?g:null;draw();return}
+  start=g;hover=g;
+};
+cv.onpointermove=e=>{
+  hover=snap(pos(e));
+  if(tool!=="select"||!start)return;
+  const c=comps.find(c=>c.id===sel),dx=hover.x-start.x,dy=hover.y-start.y;
+  const ok=[c.p1,c.p2].every(p=>p.x+dx>=1&&p.x+dx<=17&&p.y+dy>=1&&p.y+dy<=12);
+  if((dx||dy)&&ok){if(!moved)push();moved=true;[c.p1,c.p2].forEach(p=>{p.x+=dx;p.y+=dy});start=hover;update()}
+};
+cv.onpointerup=e=>{
+  const s=start,g=snap(pos(e));start=null;
+  if(!s)return;
+  if(tool==="select"){const c=comps.find(c=>c.id===sel);if(!moved&&c.type==="switch"){push();c.closed=!c.closed;update()}return}
+  if(s.x===g.x&&s.y===g.y)return draw();
+  let v,max=0;
+  if(tool==="resistor"){v=Number(prompt("Resistance (Ω)","1000"));if(!(v>0))return draw()}
+  if(tool==="source"){const t=prompt("Voltage (V)","12");v=Number(t);if(!t||!isFinite(v))return draw();max=askMax(0);if(max===null)return draw()}
+  if(tool==="isource"){const t=prompt("Current (mA)","5");v=Number(t);if(!t||!isFinite(v))return draw()}
+  push();const c=make(tool,s.x,s.y,g.x,g.y,v);if(max)c.max=max;comps.push(c);sel=c.id;update();
+};
+function askMax(old){
+  for(;;){
+    const t=prompt("Max current this source can give, in mA (0 = no limit)",old);
+    if(t===null)return null;
+    if(Number(t)>=0)return Number(t);
+    alert("Type a number only, for example 20");
+  }
+}
+cv.ondblclick=e=>{
+  const c=hit(pos(e));
+  if(!c||!(c.type==="resistor"||c.type==="source"||c.type==="isource"))return;
+  const t=prompt("New value for "+c.id,c.value),v=Number(t);
+  if(!t||!isFinite(v)||(c.type==="resistor"&&v<=0))return;
+  let max=c.max||0;
+  if(c.type==="source"){max=askMax(max);if(max===null)return}
+  push();c.value=v;if(c.type==="source")c.max=max;update();
+};
+
+$("rotate").onclick=()=>{
+  const c=comps.find(c=>c.id===sel);if(!c||c.type==="ground")return;
+  push();
+  const dx=c.p2.x-c.p1.x,dy=c.p2.y-c.p1.y;
+  c.p2={x:c.p1.x-dy,y:c.p1.y+dx};
+  const sx=Math.max(0,1-c.p2.x)-Math.max(0,c.p2.x-17),sy=Math.max(0,1-c.p2.y)-Math.max(0,c.p2.y-12);
+  [c.p1,c.p2].forEach(p=>{p.x+=sx;p.y+=sy});update();
+};
+$("del").onclick=()=>{if(!sel)return;push();comps=comps.filter(c=>c.id!==sel);sel=null;update()};
+$("undo").onclick=()=>{if(!undo.length)return;comps=undo.pop();sel=null;update()};
+$("clear").onclick=()=>{push();comps=[];sel=null;update()};
+$("lib").onchange=e=>{if(!e.target.value)return;push();preset(e.target.value);sel=null;e.target.value="";update()};
+$("run").onclick=()=>{running=!running;$("run").textContent=running?"Stop":"Run";$("run").className=running?"on":"";update()};
+$("theme").onclick=()=>{document.body.classList.toggle("light");draw()};
+$("save").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({components:comps})],{type:"application/json"}));
+  a.download="circuit.json";a.click();
+};
+$("reload").onclick=()=>{if(confirm("Reload the page? Unsaved changes will be lost."))location.reload()};
+$("load").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.components))throw 0;push();comps=d.components;sel=null;update()}
+  catch{alert("This file is not a saved circuit.")}
+  e.target.value="";
+};
+document.onkeydown=e=>{
+  if(e.key==="Delete")$("del").click();
+  if(e.key==="r")$("rotate").click();
+  if(e.ctrlKey&&e.key==="z")$("undo").click();
+};
+function loop(t){phase+=Math.min(0.1,(t-last)/1000);last=t;draw();requestAnimationFrame(loop)}
+preset("series");update();requestAnimationFrame(loop);
+</script>
+<script>
+function addButton(text,fn){
+  const b=document.createElement("button");b.textContent=text;b.onclick=fn;
+  $("actions").appendChild(b);
+}
+function checkAnswer(text){
+  const m=text.trim().match(/^([a-z]+\d+)\s+(-?\d*\.?\d+)\s*(ma|v)$/i);
+  if(!m)return "Write it like this: R1 6 mA, R1 6 V or N1 12 V";
+  const id=m[1].toUpperCase(),mine=Number(m[2]),unit=m[3].toLowerCase();
+  const old=sol;sol=solveLimited(comps);
+  let real=null,error=sol.error;
+  if(!error){
+    const node=nodeNames().list.find(n=>n.n===id),part=sol.els.find(e=>e.c.id===id&&e.c.type!=="wire");
+    if(node&&unit==="v")real=sol.volt(node.p);
+    else if(part)real=Math.abs(unit==="v"?part.v:part.i*1000);
+  }
+  sol=old;
+  if(error)return error;
+  if(real===null)return "Cannot find that part or node: "+id;
+  const value=id[0]==="N"?mine:Math.abs(mine);
+  return Math.abs(value-real)<=Math.max(0.01,Math.abs(real)*0.01)?"✅ Correct!":"❌ Wrong, try again.";
+}
+addButton("Check my answer",()=>{
+  const t=prompt("Your answer (example: R1 6 mA or N1 12 V)");
+  if(t)alert(checkAnswer(t));
+});
+addButton("Export PNG",()=>{
+  draw();
+  const a=document.createElement("a");a.href=cv.toDataURL("image/png");a.download="circuit.png";a.click();
+});
+
+// history: every new or edited circuit gets the next number
+let past=[],cur=null;
+try{past=JSON.parse(localStorage.getItem("dcHistory"))||[]}catch{}
+past.forEach((h,i)=>{if(!h.n)h.n=past.length-i});
+// two circuits are the same if their parts, places and values match (switch position is ignored)
+const sig=list=>JSON.stringify(list.map(c=>JSON.stringify([c.type,c.p1.x,c.p1.y,c.p2.x,c.p2.y,c.value,c.max||0])).sort());
+let base=sig(comps);
+function showHistory(){
+  try{localStorage.setItem("dcHistory",JSON.stringify(past))}catch{}
+  past.sort((a,b)=>a.n-b.n);
+  $("hist").innerHTML='<option value="">History ('+past.length+')</option>'+past.map(h=>'<option value="'+h.n+'">Circuit '+h.n+'</option>').join("")+(past.length?'<option value="clear">Delete all history</option>':"");
+}
+function remember(){
+  if(!comps.length)return;
+  const s=sig(comps);
+  if(s===base||past.some(h=>sig(h.comps)===s))return;
+  past.push({n:Math.max(0,...past.map(h=>h.n))+1,comps:copy(comps)});
+  showHistory();
+}
+document.addEventListener("click",e=>{if(["run","save","reload","clear"].includes(e.target.id))remember()},true);
+const pickLibrary=$("lib").onchange,loadFile=$("file").onchange;
+$("lib").onchange=e=>{if(!e.target.value)return;remember();pickLibrary(e);base=sig(comps)};
+$("file").onchange=async e=>{remember();await loadFile(e);base=sig(comps)};
+$("hist").onchange=e=>{
+  const v=e.target.value;if(v==="")return;
+  if(v==="clear"){past=[];showHistory();return}
+  remember();
+  const entry=past.find(h=>h.n===Number(v));
+  push();comps=copy(entry.comps);sel=null;showHistory();update();
+};
+showHistory();
+</script>
 </body>
 </html>
